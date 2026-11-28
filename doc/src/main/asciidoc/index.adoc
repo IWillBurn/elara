@@ -273,7 +273,7 @@ SearchTreeTest icon:check[role=green]
 
 == Quick start
 
-You need JDK 21 and Maven 3.9 or later.
+Elara runs on Java 17 or later with JUnit 6. Building it from source needs JDK 21 and Maven 3.9 or later: the test sources use newer language features, and the build checks that the library and its dependencies stay compatible with Java 17.
 
 [source,sh]
 ----
@@ -328,7 +328,7 @@ The current version is a source-built snapshot. Install it in your local Maven r
 mvn -pl engine -am install
 ----
 
-Add Elara as a test dependency. Use the JUnit BOM to keep the Jupiter and Platform modules on *{junit-version}*, the version used by this project.
+Add Elara as a test dependency. Elara needs JUnit 6 and Java 17 or later. Use the JUnit BOM to keep the Jupiter and Platform modules on *{junit-version}*, the version used by this project.
 
 [source,xml,subs="attributes+"]
 ----
@@ -525,7 +525,7 @@ Jupiter handles parameter sources, lifecycle callbacks, and extensions on the ge
 
 == Runtime compatibility
 
-The build targets JDK 21. The verification suite uses JUnit Jupiter and Platform {junit-version}. Elara uses Jupiter's generated-test metadata and identifier format for reruns, so use the verified version when integrating it. Elara generates test classes in the package of the user test, and a named Java module must open that package for the runtime lookup.
+Elara is compiled for Java 17, the minimum JUnit 6 supports, and runs on any later JDK. Building it needs JDK 21, and the build enforces that the library and its non-test dependencies stay within Java 17 bytecode. The verification suite uses JUnit Jupiter and Platform {junit-version}. Elara uses Jupiter's generated-test metadata and identifier format for reruns, so use the verified version when integrating it. Elara generates test classes in the package of the user test, and a named Java module must open that package for the runtime lookup.
 
 == Project layout and contributing
 

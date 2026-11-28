@@ -8,7 +8,7 @@ The [user guide](https://atp-mipt.github.io/elara/) explains the motivation, the
 
 ## Quick start
 
-You need JDK 21 and Maven 3.9 or later.
+Elara runs on Java 17 or later with JUnit 6. Building it from source needs JDK 21 and Maven 3.9 or later: the test sources use newer language features, and the build checks that the library and its dependencies stay compatible with Java 17.
 
 ```sh
 git clone https://github.com/atp-mipt/elara.git
@@ -59,7 +59,7 @@ The current version is a source-built snapshot. Install it in your local Maven r
 mvn -pl engine -am install
 ```
 
-Add Elara as a test dependency. Use the JUnit BOM to keep the Jupiter and Platform modules on **6.1.3**, the version used by this project.
+Add Elara as a test dependency. Elara needs JUnit 6 and Java 17 or later. Use the JUnit BOM to keep the Jupiter and Platform modules on **6.1.3**, the version used by this project.
 
 ```xml
 <dependencyManagement>

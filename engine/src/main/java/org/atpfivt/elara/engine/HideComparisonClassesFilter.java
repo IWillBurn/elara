@@ -62,11 +62,13 @@ public final class HideComparisonClassesFilter implements PostDiscoveryFilter {
     /** The class of a class or method source; empty if it cannot be loaded (then it is not ours). */
     private static Optional<Class<?>> javaClass(TestSource source) {
         try {
-            return switch (source) {
-                case ClassSource classSource -> Optional.of(classSource.getJavaClass());
-                case MethodSource methodSource -> Optional.of(methodSource.getJavaClass());
-                default -> Optional.empty();
-            };
+            if (source instanceof ClassSource classSource) {
+                return Optional.of(classSource.getJavaClass());
+            }
+            if (source instanceof MethodSource methodSource) {
+                return Optional.of(methodSource.getJavaClass());
+            }
+            return Optional.empty();
         } catch (RuntimeException | LinkageError e) {
             return Optional.empty();
         }

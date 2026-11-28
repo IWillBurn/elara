@@ -81,12 +81,15 @@ final class SkipAnnotations {
         List<Object> values = value instanceof Object[] array ? Arrays.asList(array) : List.of(value);
         String reason = description(skip).filter(text -> !text.isBlank()).orElse("skipped by " + name);
         for (Object element : values) {
-            String constant = switch (element) {
-                case Enum<?> enumConstant -> constantOf(name, enumConstant, variantType);
-                case String text -> nameOf(name, text, variantType);
-                default -> throw new IllegalArgumentException(name
+            String constant;
+            if (element instanceof Enum<?> enumConstant) {
+                constant = constantOf(name, enumConstant, variantType);
+            } else if (element instanceof String text) {
+                constant = nameOf(name, text, variantType);
+            } else {
+                throw new IllegalArgumentException(name
                         + ".value() must return the variant enum constants or their names, not " + describe(value));
-            };
+            }
             if (skips.putIfAbsent(constant, reason) != null) {
                 throw new IllegalArgumentException(name + " skips " + constant + " twice");
             }

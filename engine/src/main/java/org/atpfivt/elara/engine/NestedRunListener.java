@@ -27,7 +27,6 @@ import org.atpfivt.elara.engine.MirrorNode.ClassInvocationNode;
 import org.atpfivt.elara.engine.MirrorNode.ClassNode;
 import org.atpfivt.elara.engine.MirrorNode.ImplementationNode;
 import org.atpfivt.elara.engine.MirrorNode.MethodNode;
-import org.atpfivt.elara.engine.MirrorNode.UnsupportedNode;
 import org.jspecify.annotations.Nullable;
 import org.junit.platform.engine.TestDescriptor;
 import org.junit.platform.engine.TestExecutionResult;
@@ -141,20 +140,29 @@ final class NestedRunListener implements TestExecutionListener {
 
     /** The mirror node of a nested node below the nested counterpart of {@code parent}. */
     private Optional<MirrorNode> child(MirrorNode parent, TestIdentifier id) {
-        Optional<? extends MirrorNode> candidate = switch (parent) {
-            case ClassNode classNode -> isCarrierOf(classNode, id)
+        return candidate(parent, id).flatMap(parent::child);
+    }
+
+    /** A new node for the nested node below {@code parent}, before matching it against the existing children. */
+    private Optional<? extends MirrorNode> candidate(MirrorNode parent, TestIdentifier id) {
+        if (parent instanceof ClassNode classNode) {
+            return isCarrierOf(classNode, id)
                     ? Optional.of(new ClassInvocationNode(classNode, invocationIndex(id), id.getDisplayName()))
                     : nestedClass(id).map(nested -> new MethodNode(classNode, nested.plan().method()));
-            case ClassInvocationNode invocation ->
-                    nestedClass(id).map(nested -> new MethodNode(invocation, nested.plan().method()));
-            case MethodNode method -> source(id) instanceof ClassSource
+        }
+        if (parent instanceof ClassInvocationNode invocation) {
+            return nestedClass(id).map(nested -> new MethodNode(invocation, nested.plan().method()));
+        }
+        if (parent instanceof MethodNode method) {
+            return source(id) instanceof ClassSource
                     ? Optional.of(new ArgumentSetNode(method, invocationIndex(id), id.getDisplayName()))
                     : leaf(id).map(implementation -> new ImplementationNode(method, implementation));
-            case ArgumentSetNode set -> leaf(id).map(implementation -> new ImplementationNode(set, implementation));
-            case ImplementationNode ignored -> Optional.empty();
-            case UnsupportedNode ignored -> Optional.empty();
-        };
-        return candidate.flatMap(parent::child);
+        }
+        if (parent instanceof ArgumentSetNode set) {
+            return leaf(id).map(implementation -> new ImplementationNode(set, implementation));
+        }
+        // ImplementationNode and UnsupportedNode are leaves
+        return Optional.empty();
     }
 
     private boolean isCarrierOf(ClassNode classNode, TestIdentifier id) {

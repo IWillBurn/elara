@@ -107,24 +107,36 @@ final class Discovery {
 
     /** What a selector points at in comparison classes, before checking that the class has such a node. */
     private List<Selected> candidates(DiscoverySelector selector) {
-        return switch (selector) {
-            case ClassSelector s -> comparisonClass(s::getJavaClass).map(Selected::wholeClass).stream().toList();
-            case MethodSelector s -> comparisonClass(s::getJavaClass)
+        if (selector instanceof ClassSelector s) {
+            return comparisonClass(s::getJavaClass).map(Selected::wholeClass).stream().toList();
+        }
+        if (selector instanceof MethodSelector s) {
+            return comparisonClass(s::getJavaClass)
                     .flatMap(type -> load(s::getJavaMethod).map(method -> Selected.method(type, method)))
                     .stream().toList();
-            // IntelliJ runs one argument set of a @ParameterizedTest as an iteration of its method
-            case IterationSelector s -> candidates(s.getParentSelector()).stream()
+        }
+        // IntelliJ runs one argument set of a @ParameterizedTest as an iteration of its method
+        if (selector instanceof IterationSelector s) {
+            return candidates(s.getParentSelector()).stream()
                     .flatMap(parent -> s.getIterationIndices().stream().map(index -> parent.iteration(index + 1)))
                     .toList();
-            case UniqueIdSelector s -> parse(s.getUniqueId()).stream().toList();
-            case PackageSelector s -> wholeClasses(
+        }
+        if (selector instanceof UniqueIdSelector s) {
+            return parse(s.getUniqueId()).stream().toList();
+        }
+        if (selector instanceof PackageSelector s) {
+            return wholeClasses(
                 findAllClassesInPackage(s.getPackageName(), ComparisonClass::isCandidate, classNameFilter));
-            case ClasspathRootSelector s -> wholeClasses(
+        }
+        if (selector instanceof ClasspathRootSelector s) {
+            return wholeClasses(
                 findAllClassesInClasspathRoot(s.getClasspathRoot(), ComparisonClass::isCandidate, classNameFilter));
-            case ModuleSelector s -> wholeClasses(
+        }
+        if (selector instanceof ModuleSelector s) {
+            return wholeClasses(
                 findAllClassesInModule(s.getModuleName(), ComparisonClass::isCandidate, classNameFilter));
-            default -> List.of();
-        };
+        }
+        return List.of();
     }
 
     /** {@code [engine:elara]/[class:C]/...}, see {@link Segment}; empty if not ours or malformed. */

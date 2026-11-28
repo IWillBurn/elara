@@ -135,7 +135,7 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
             List<Implementation> implementations = implementations(source);
             validateVariantNames(implementations);
             List<Member> members = members(testClass, generator, configuration,
-                implementations.isEmpty() ? null : implementations.getFirst().variantType());
+                implementations.isEmpty() ? null : implementations.get(0).variantType());
             return new ComparisonClass(testClass, displayName, tags, classTemplate, source, implementations, members,
                 null);
         } catch (RuntimeException | LinkageError e) {
@@ -170,11 +170,17 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
         if (memberId == null) {
             return position.argumentSet() == null && position.implementation() == null;
         }
-        return member(memberId).filter(member -> switch (member) {
-            case UnsupportedMember ignored -> position.equals(Position.CLASS.withMember(memberId));
-            case TestMethod method -> validArgumentSet(position, method)
+        return member(memberId).filter(member -> contains(member, memberId, position)).isPresent();
+    }
+
+    /** Whether the position, which points at the member with {@code memberId}, exists below the member. */
+    private boolean contains(Member member, MemberId memberId, Position position) {
+        if (member instanceof TestMethod method) {
+            return validArgumentSet(position, method)
                     && (position.implementation() == null || hasImplementation(position.implementation()));
-        }).isPresent();
+        }
+        // an unsupported member has no children
+        return position.equals(Position.CLASS.withMember(memberId));
     }
 
     private static boolean validArgumentSet(Position position, TestMethod method) {

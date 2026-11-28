@@ -155,13 +155,15 @@ final class CarrierAnnotations {
      * {@code @FieldSource}. An empty name means the factory named like the test method.
      */
     private static AnnotationDescription argumentSource(Annotation annotation, Class<?> userClass, String methodName) {
-        return switch (annotation) {
-            case MethodSource source -> annotation(MethodSource.class)
+        if (annotation instanceof MethodSource source) {
+            return annotation(MethodSource.class)
                     .defineArray("value", qualifySources(source.value(), userClass, methodName)).build();
-            case FieldSource source -> annotation(FieldSource.class)
+        }
+        if (annotation instanceof FieldSource source) {
+            return annotation(FieldSource.class)
                     .defineArray("value", qualifySources(source.value(), userClass, methodName)).build();
-            default -> AnnotationDescription.ForLoadedAnnotation.of(annotation);
-        };
+        }
+        return AnnotationDescription.ForLoadedAnnotation.of(annotation);
     }
 
     private static void collect(Annotation annotation, boolean parameterized, List<Annotation> sources,
@@ -172,12 +174,14 @@ final class CarrierAnnotations {
                 || SkipAnnotations.isSkipOrContainer(type) || isLanguageAnnotation(type)) {
             return;
         }
-        Annotation[] contents = switch (annotation) {
-            case MethodSources container -> container.value();
-            case FieldSources container -> container.value();
-            case Extensions container -> container.value();
-            default -> null;
-        };
+        Annotation[] contents = null;
+        if (annotation instanceof MethodSources container) {
+            contents = container.value();
+        } else if (annotation instanceof FieldSources container) {
+            contents = container.value();
+        } else if (annotation instanceof Extensions container) {
+            contents = container.value();
+        }
         if (contents == null && needsTranslation(type)) {
             contents = type.getDeclaredAnnotations();
         }
@@ -213,7 +217,7 @@ final class CarrierAnnotations {
             List<Annotation> group = entry.getValue();
             Repeatable[] repeatable = entry.getKey().getDeclaredAnnotationsByType(Repeatable.class);
             if (group.size() == 1 || repeatable.length == 0) {
-                return translate.apply(group.getFirst());
+                return translate.apply(group.get(0));
             }
             return annotation(repeatable[0].value()).defineAnnotationArray("value",
                 TypeDescription.ForLoadedType.of(entry.getKey()),
@@ -249,13 +253,13 @@ final class CarrierAnnotations {
     }
 
     private AnnotationDescription leafAnnotation(Annotation annotation, Class<?> userClass) {
-        return switch (annotation) {
-            case EnabledIf condition ->
-                    condition(EnabledIf.class, condition.value(), condition.disabledReason(), userClass);
-            case DisabledIf condition ->
-                    condition(DisabledIf.class, condition.value(), condition.disabledReason(), userClass);
-            default -> AnnotationDescription.ForLoadedAnnotation.of(annotation);
-        };
+        if (annotation instanceof EnabledIf condition) {
+            return condition(EnabledIf.class, condition.value(), condition.disabledReason(), userClass);
+        }
+        if (annotation instanceof DisabledIf condition) {
+            return condition(DisabledIf.class, condition.value(), condition.disabledReason(), userClass);
+        }
+        return AnnotationDescription.ForLoadedAnnotation.of(annotation);
     }
 
     private AnnotationDescription condition(Class<? extends Annotation> type, String name, String reason,

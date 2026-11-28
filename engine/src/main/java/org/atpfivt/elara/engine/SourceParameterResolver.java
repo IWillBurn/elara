@@ -68,7 +68,7 @@ record SourceParameterResolver(Class<?> testClass, Method testMethod, List<Class
         if (matches.isEmpty()) {
             return false;
         }
-        context.getStore(NAMESPACE).put(parameter, new Binding(source.context(), matches.getFirst()));
+        context.getStore(NAMESPACE).put(parameter, new Binding(source.context(), matches.get(0)));
         return true;
     }
 

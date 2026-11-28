@@ -126,24 +126,18 @@ abstract sealed class MirrorNode extends AbstractTestDescriptor
         }
 
         private void addStaticChild(Member member) {
-            switch (member) {
-                case UnsupportedMember unsupported -> {
-                    UnsupportedNode node = new UnsupportedNode(this, unsupported);
-                    // shown when the class or the member itself is selected, not for a selected leaf elsewhere
-                    if (selection.includesWhole(node.position())) {
-                        addChild(node);
-                    }
+            if (member instanceof UnsupportedMember unsupported) {
+                UnsupportedNode node = new UnsupportedNode(this, unsupported);
+                // shown when the class or the member itself is selected, not for a selected leaf elsewhere
+                if (selection.includesWhole(node.position())) {
+                    addChild(node);
                 }
-                case TestMethod method -> {
-                    // A class template gets its method nodes at execution time, under each class invocation.
-                    if (model.classTemplate()) {
-                        return;
-                    }
-                    MethodNode node = new MethodNode(this, method);
-                    if (addIfSelected(node) && !method.parameterized()) {
-                        model.implementations().forEach(implementation ->
-                                node.addIfSelected(new ImplementationNode(node, implementation)));
-                    }
+            } else if (member instanceof TestMethod method && !model.classTemplate()) {
+                // A class template gets its method nodes at execution time, under each class invocation.
+                MethodNode node = new MethodNode(this, method);
+                if (addIfSelected(node) && !method.parameterized()) {
+                    model.implementations().forEach(implementation ->
+                            node.addIfSelected(new ImplementationNode(node, implementation)));
                 }
             }
         }

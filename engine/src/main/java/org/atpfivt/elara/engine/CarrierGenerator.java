@@ -244,7 +244,10 @@ final class CarrierGenerator {
             return withParameters(builder.defineConstructor(Visibility.PACKAGE_PRIVATE), shapes).intercept(body);
         }
 
-        /** {@code @Test void Good(Calc calc) { this$0.mul(argument0, argument1, argument2, calc); }} */
+        /**
+         * Defines one leaf method, for example
+         * {@code @Test void Good(Calc calc) { this$0.mul(argument0, argument1, argument2, calc); }}.
+         */
         private DynamicType.Builder<Object> defineLeaf(DynamicType.Builder<Object> builder, String name, int order,
                 Implementation implementation) {
             MethodCall call = MethodCall.invoke(method).onField(OUTER_INSTANCE)

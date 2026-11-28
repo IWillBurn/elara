@@ -4,7 +4,7 @@ Elara runs the same JUnit Jupiter tests against multiple implementations of a co
 
 Use Elara to compare a reference implementation with a replacement, test several backends, or check an optimized implementation against the same inputs and assertions.
 
-The [user guide](https://atp-mipt.github.io/elara/) explains the motivation, the API, lifecycle, extension compatibility, and reruns.
+The [user guide](https://atp-mipt.github.io/elara/) explains the motivation, the API, lifecycle, extension compatibility, and reruns. The [Javadoc](https://atp-mipt.github.io/elara/apidocs/) is the API reference.
 
 ## Quick start
 
@@ -88,9 +88,9 @@ Place your comparison class under `src/test/java` and run `mvn test` with Maven 
 
 ## Supply variants and arguments
 
-**`@ComparisonTest(source = MySource.class)`** runs the constants selected by `ComparisonSource<V>.variants()`. The source supplies Jupiter parameter resolvers for each selected variant. [ComparisonSource.java](engine/src/main/java/org/atpfivt/elara/api/ComparisonSource.java)
+[**`@ComparisonTest(source = MySource.class)`**](https://atp-mipt.github.io/elara/apidocs/org.atpfivt.elara/org/atpfivt/elara/api/ComparisonTest.html) runs the constants selected by [`ComparisonSource<V>.variants()`](https://atp-mipt.github.io/elara/apidocs/org.atpfivt.elara/org/atpfivt/elara/api/ComparisonSource.html#variants()). The source supplies Jupiter parameter resolvers for each selected variant.
 
-Tests can receive the current variant as a parameter typed as the enum, as `Variant`, or as an interface of your own that extends `Variant`; a parameterized test takes it after its argument-set parameters. [VariantTest.java](examples/src/test/java/examples/VariantTest.java)
+Tests can receive the current variant as a parameter typed as the enum, as [`Variant`](https://atp-mipt.github.io/elara/apidocs/org.atpfivt.elara/org/atpfivt/elara/api/Variant.html), or as an interface of your own that extends `Variant`; a parameterized test takes it after its argument-set parameters. [VariantTest.java](examples/src/test/java/examples/VariantTest.java)
 
 ```java
 @Test
@@ -104,7 +104,7 @@ void reportsTheVariant(Variant variant, TestInfo info) {
 }
 ```
 
-To skip a variant on a method, use the library's `@Skip` with the constant's name, or declare a type-safe annotation for your enum once and mark it with `@SkipMarker`. Elara reads the annotation's `value()` and, by convention, an optional `description()`. [Skip.java](examples/src/test/java/examples/Skip.java) · [SkipTest.java](examples/src/test/java/examples/SkipTest.java)
+To skip a variant on a method, use the library's [`@Skip`](https://atp-mipt.github.io/elara/apidocs/org.atpfivt.elara/org/atpfivt/elara/api/Skip.html) with the constant's name, or declare a type-safe annotation for your enum once and mark it with [`@SkipMarker`](https://atp-mipt.github.io/elara/apidocs/org.atpfivt.elara/org/atpfivt/elara/api/SkipMarker.html). Elara reads the annotation's `value()` and, by convention, an optional `description()`. [Skip.java](examples/src/test/java/examples/Skip.java) · [SkipTest.java](examples/src/test/java/examples/SkipTest.java)
 
 ```java
 @Test
@@ -137,7 +137,7 @@ void jsonColumn(Database db) { ... }
 
 `value()` may be one constant or an array, typed or named. The description is reported as the skip reason; without one the reason names the annotation. An unknown name or a constant of another enum invalidates the method with a reported reason. Java only repeats an annotation through a container, so the nested `List` is needed for one description per variant, and a repeatable annotation and its enum must be public; an array `value()` with a shared description needs no container.
 
-A source can implement Jupiter `BeforeAllCallback` and `AfterAllCallback` for the comparison class, the class-template invocation callbacks for each invocation of a parameterized class, and `BeforeEachCallback` and `AfterEachCallback` for individual tests. Use the Jupiter store to own closeable resources. `ComparisonContext.classContext(context)` locates the store's owning class or class-template invocation from a test or its resolver.
+A source can implement Jupiter `BeforeAllCallback` and `AfterAllCallback` for the comparison class, the class-template invocation callbacks for each invocation of a parameterized class, and `BeforeEachCallback` and `AfterEachCallback` for individual tests. Use the Jupiter store to own closeable resources. [`ComparisonContext.classContext(context)`](https://atp-mipt.github.io/elara/apidocs/org.atpfivt.elara/org/atpfivt/elara/api/ComparisonContext.html#classContext(org.junit.jupiter.api.extension.ExtensionContext)) locates the store's owning class or class-template invocation from a test or its resolver.
 
 For parameter order, resource lifetime, and extension behavior, see the [user guide](https://atp-mipt.github.io/elara/).
 
@@ -155,9 +155,9 @@ Elara is a JUnit Platform `TestEngine` with the id `elara`. It generates a subcl
 
 ## Contributing
 
-The [`engine`](engine) module contains the API and the JUnit Platform engine. The [`examples`](examples) module demonstrates behavior, and [`verification`](verification) checks test trees, lifecycle, extension compatibility, and reruns through the Launcher API. The [`doc`](doc) module builds the user guide with Asciidoctor; `mvn -pl doc verify` writes it to `doc/target/generated-docs/index.html`; the docs workflow builds it for every pull request and publishes it to GitHub Pages on every push to `main`.
+The [`engine`](engine) module contains the API and the JUnit Platform engine; its [Javadoc](https://atp-mipt.github.io/elara/apidocs/) is the API reference. The [`examples`](examples) module demonstrates behavior, and [`verification`](verification) checks test trees, lifecycle, extension compatibility, and reruns through the Launcher API. The [`doc`](doc) module builds the user guide with Asciidoctor and unpacks the Javadoc jar of `engine` next to it: `mvn -pl doc -am -DskipTests verify` writes the site to `doc/target/generated-docs` (`index.html` and `apidocs/`); the docs workflow builds it for every pull request and publishes it to GitHub Pages on every push to `main`.
 
-Run `mvn clean verify` before submitting a change. The build runs [Checkstyle](checkstyle.xml) on all sources and [SpotBugs](spotbugs-exclude.xml) on all classes, and every Java file must start with the [license header](checkstyle-header.txt). The documentation sources (`*.adoc`, `*.md`) are spellchecked with aspell: run [`spellcheck`](spellcheck) and add project-specific words to [`allowed_spelling_words`](allowed_spelling_words). For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior. [GitHub Issues](https://github.com/atp-mipt/elara/issues)
+Run `mvn clean verify` before submitting a change. The build runs [Checkstyle](checkstyle.xml) on all sources and [SpotBugs](spotbugs-exclude.xml) on all classes, and every Java file must start with the [license header](checkstyle-header.txt). Every package needs a `package-info.java`, and every public or protected type and member needs a Javadoc comment with its `@param` and `@return` tags: Checkstyle checks the comments, and the Javadoc build fails on any doclint warning. The documentation sources (`*.adoc`, `*.md`) are spellchecked with aspell: run [`spellcheck`](spellcheck) and add project-specific words to [`allowed_spelling_words`](allowed_spelling_words). For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior. [GitHub Issues](https://github.com/atp-mipt/elara/issues)
 
 ## License
 

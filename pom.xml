@@ -48,6 +48,8 @@
         <maven.enforcer.plugin.version>3.7.0</maven.enforcer.plugin.version>
         <extra.enforcer.rules.version>1.12.1</extra.enforcer.rules.version>
         <spotbugs.maven.plugin.version>4.10.5.0</spotbugs.maven.plugin.version>
+        <maven.javadoc.plugin.version>3.12.0</maven.javadoc.plugin.version>
+        <maven.dependency.plugin.version>3.11.0</maven.dependency.plugin.version>
     </properties>
 
     <dependencyManagement>
@@ -109,6 +111,32 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-install-plugin</artifactId>
                     <version>3.1.2</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>${maven.dependency.plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-javadoc-plugin</artifactId>
+                    <version>${maven.javadoc.plugin.version}</version>
+                    <configuration>
+                        <release>${java.version}</release>
+                        <show>protected</show>
+                        <!-- Every Javadoc problem (missing comment or tag, broken reference, bad HTML) fails the build -->
+                        <doclint>all</doclint>
+                        <failOnWarnings>true</failOnWarnings>
+                        <quiet>true</quiet>
+                        <windowtitle>Elara ${project.version} API</windowtitle>
+                        <doctitle>Elara ${project.version} API</doctitle>
+                        <!-- Cross-references into the JUnit Javadoc (Extension, ParameterResolver, ExtensionContext...) -->
+                        <links>
+                            <link>https://docs.junit.org/${junit.version}/api/</link>
+                        </links>
+                        <bottom><![CDATA[Copyright &#169; {currentYear} Elara contributors. Licensed under the
+                            <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>.]]></bottom>
+                    </configuration>
                 </plugin>
             </plugins>
         </pluginManagement>

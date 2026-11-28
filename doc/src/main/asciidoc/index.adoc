@@ -8,8 +8,10 @@
 :repo: https://github.com/atp-mipt/elara
 :src: {repo}/blob/main
 :junit-pr: https://github.com/junit-team/junit-framework/pull/6127
+// The Javadoc is published next to this guide (doc/pom.xml unpacks it into {javadoc}); the API package within it:
+:api: {javadoc}/org.atpfivt.elara/org/atpfivt/elara/api
 
-Version {project-version}, built against JUnit {junit-version}.
+Version {project-version}, built against JUnit {junit-version}. API reference: link:{javadoc}/index.html[Javadoc].
 
 
 == Motivation
@@ -360,13 +362,13 @@ Place your comparison class under `src/test/java` and run `mvn test` with Maven 
 
 === The comparison class
 
-`@ComparisonTest` is a class annotation in `org.atpfivt.elara.api`. Its `source` names a `ComparisonSource<V>` implementation that selects the active enum variants. The test class must allow subclassing, so it must not be `final`, because Elara generates its Jupiter test class as a subclass.
+link:{api}/ComparisonTest.html[`@ComparisonTest`] is a class annotation in link:{api}/package-summary.html[`org.atpfivt.elara.api`]. Its `source` names a link:{api}/ComparisonSource.html[`ComparisonSource<V>`] implementation that selects the active enum variants. The test class must allow subclassing, so it must not be `final`, because Elara generates its Jupiter test class as a subclass.
 
 The annotation has no Jupiter meta-annotations. Classes carrying it are run by the `elara` engine; the ordinary Jupiter engine ignores them.
 
 === Variants and the source
 
-Variants are constants of an enum that implements `Variant`. The constant name identifies the variant in test selectors; `testName()` is the label shown in the test tree, and `isOracle()` marks a reference implementation.
+Variants are constants of an enum that implements link:{api}/Variant.html[`Variant`]. The constant name identifies the variant in test selectors; link:{api}/Variant.html#testName()[`testName()`] is the label shown in the test tree, and link:{api}/Variant.html#isOracle()[`isOracle()`] marks a reference implementation.
 
 [source,java]
 ----
@@ -381,11 +383,11 @@ public enum CalcVariant implements Variant {
 }
 ----
 
-A `ComparisonSource<V>` has a no-argument constructor and three responsibilities ({src}/engine/src/main/java/org/atpfivt/elara/api/ComparisonSource.java[ComparisonSource.java]):
+A link:{api}/ComparisonSource.html[`ComparisonSource<V>`] has a no-argument constructor and three responsibilities:
 
-`variantType()`:: The enum class.
-`variants()`:: The active variants in discovery order. By default, all constants of the enum. Keep construction and this method free of resource startup: Elara calls them during discovery.
-`parameterResolvers(V variant)`:: The Jupiter `ParameterResolver` instances that supply the implementation parameters for one test invocation of that variant. Elara resolves the variant enum constant itself.
+link:{api}/ComparisonSource.html#variantType()[`variantType()`]:: The enum class.
+link:{api}/ComparisonSource.html#variants()[`variants()`]:: The active variants in discovery order. By default, all constants of the enum. Keep construction and this method free of resource startup: Elara calls them during discovery.
+link:{api}/ComparisonSource.html#parameterResolvers(V)[`parameterResolvers(V variant)`]:: The Jupiter `ParameterResolver` instances that supply the implementation parameters for one test invocation of that variant. Elara resolves the variant enum constant itself.
 
 [source,java]
 ----
@@ -409,7 +411,7 @@ public final class CalcSource implements ComparisonSource<CalcSource.CalcVariant
 
 === Method parameters
 
-Elara supplies the current variant to a test parameter typed as the enum, as `Variant`, or as an interface of your own that extends `Variant` and that the enum implements. A variant's parameter resolvers supply any parameters they support. Standard Jupiter resolvers, such as the one for `TestInfo`, are also available. See {src}/examples/src/test/java/examples/VariantTest.java[VariantTest.java].
+Elara supplies the current variant to a test parameter typed as the enum, as link:{api}/Variant.html[`Variant`], or as an interface of your own that extends `Variant` and that the enum implements. A variant's parameter resolvers supply any parameters they support. Standard Jupiter resolvers, such as the one for `TestInfo`, are also available. See {src}/examples/src/test/java/examples/VariantTest.java[VariantTest.java].
 
 [source,java]
 ----
@@ -426,7 +428,7 @@ void reportsTheVariant(Variant variant, TestInfo info) {
 
 The same parameters are available to the test constructor under the default `PER_METHOD` lifecycle, and to `@BeforeEach` and `@AfterEach` methods.
 
-For `@ParameterizedTest`, declare the argument-set parameters first, followed by the parameters supplied by Elara or other Jupiter resolvers. `@ComparisonArguments(n)` declares the number of leading argument-set parameters.
+For `@ParameterizedTest`, declare the argument-set parameters first, followed by the parameters supplied by Elara or other Jupiter resolvers. link:{api}/ComparisonArguments.html[`@ComparisonArguments(n)`] declares the number of leading argument-set parameters.
 
 [source,java]
 ----
@@ -440,7 +442,7 @@ The argument source runs once per method for each invocation of the enclosing te
 
 === Skipping variants
 
-To skip a variant on one method, use the library's `@Skip` with the constant's name, or declare a type-safe annotation for your enum once and mark it with `@SkipMarker`. Elara reads the annotation's `value()` and, by convention, an optional `description()`. See {src}/examples/src/test/java/examples/Skip.java[Skip.java] and {src}/examples/src/test/java/examples/SkipTest.java[SkipTest.java].
+To skip a variant on one method, use the library's link:{api}/Skip.html[`@Skip`] with the constant's name, or declare a type-safe annotation for your enum once and mark it with link:{api}/SkipMarker.html[`@SkipMarker`]. Elara reads the annotation's `value()` and, by convention, an optional `description()`. See {src}/examples/src/test/java/examples/Skip.java[Skip.java] and {src}/examples/src/test/java/examples/SkipTest.java[SkipTest.java].
 
 [source,java]
 ----
@@ -493,7 +495,7 @@ A source is a Jupiter `Extension` and can implement callbacks:
 * the class-template invocation callbacks for each invocation of a parameterized class;
 * `BeforeEachCallback` and `AfterEachCallback` for individual tests.
 
-Use the Jupiter store to own closeable resources: register shared `AutoCloseable` resources in the store for Jupiter to close. `ComparisonContext.classContext(context)` locates the owning class or class-template invocation from a test or its resolver, and `ComparisonContext.variant(context)` returns the active variant of a test invocation.
+Use the Jupiter store to own closeable resources: register shared `AutoCloseable` resources in the store for Jupiter to close. link:{api}/ComparisonContext.html#classContext(org.junit.jupiter.api.extension.ExtensionContext)[`ComparisonContext.classContext(context)`] locates the owning class or class-template invocation from a test or its resolver, and link:{api}/ComparisonContext.html#variant(org.junit.jupiter.api.extension.ExtensionContext)[`ComparisonContext.variant(context)`] returns the active variant of a test invocation.
 
 Under the default `PER_METHOD` lifecycle, the test constructor can receive the variant and its arguments. `@BeforeEach`, the test, and `@AfterEach` also have access to them. Under `PER_CLASS`, the constructor runs at class scope. Variant-specific parameters are available in leaf methods and per-test callbacks.
 
@@ -529,9 +531,9 @@ Elara is compiled for Java 17, the minimum JUnit 6 supports, and runs on any lat
 
 == Project layout and contributing
 
-The {src}/engine[`engine`] module contains the API and the JUnit Platform engine. The {src}/examples[`examples`] module demonstrates behavior, {src}/verification[`verification`] checks test trees, lifecycle, extension compatibility, and reruns through the Launcher API, and {src}/doc[`doc`] builds this guide.
+The {src}/engine[`engine`] module contains the API and the JUnit Platform engine; its link:{javadoc}/index.html[Javadoc] is the API reference. The {src}/examples[`examples`] module demonstrates behavior, {src}/verification[`verification`] checks test trees, lifecycle, extension compatibility, and reruns through the Launcher API, and {src}/doc[`doc`] builds this guide and publishes the Javadoc next to it.
 
-Run `mvn clean verify` before submitting a change. The build runs Checkstyle ({src}/checkstyle.xml[`checkstyle.xml`]) on all sources and SpotBugs ({src}/spotbugs-exclude.xml[`spotbugs-exclude.xml`]) on all classes, and every Java file must start with the Apache license header from {src}/checkstyle-header.txt[`checkstyle-header.txt`]. The documentation sources (`*.adoc`, `*.md`) are spellchecked with aspell: run {src}/spellcheck[`spellcheck`] and add project-specific words to {src}/allowed_spelling_words[`allowed_spelling_words`]. For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior: {repo}/issues[GitHub Issues].
+Run `mvn clean verify` before submitting a change. The build runs Checkstyle ({src}/checkstyle.xml[`checkstyle.xml`]) on all sources and SpotBugs ({src}/spotbugs-exclude.xml[`spotbugs-exclude.xml`]) on all classes, and every Java file must start with the Apache license header from {src}/checkstyle-header.txt[`checkstyle-header.txt`]. Every package needs a `package-info.java`, and every public or protected type and member needs a Javadoc comment with its `@param` and `@return` tags: Checkstyle checks the comments, and the Javadoc build fails on any doclint warning. The documentation sources (`*.adoc`, `*.md`) are spellchecked with aspell: run {src}/spellcheck[`spellcheck`] and add project-specific words to {src}/allowed_spelling_words[`allowed_spelling_words`]. For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior: {repo}/issues[GitHub Issues].
 
 == License
 

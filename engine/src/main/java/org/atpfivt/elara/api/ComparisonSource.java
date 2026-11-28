@@ -23,17 +23,35 @@ import org.apiguardian.api.API;
 import org.junit.jupiter.api.extension.Extension;
 import org.junit.jupiter.api.extension.ParameterResolver;
 
-/** Selects enum variants and supplies Jupiter extensions for their comparison tests. */
+/**
+ * Selects enum variants and supplies Jupiter extensions for their comparison tests.
+ *
+ * @param <V> the enum of the comparison variants
+ */
 @API(status = EXPERIMENTAL, since = "0.1")
 public interface ComparisonSource<V extends Enum<V> & Variant> extends Extension {
 
+    /**
+     * The enum of the comparison variants.
+     *
+     * @return the variant enum class
+     */
     Class<V> variantType();
 
-    /** Lists active variants in discovery order. Keep construction and this method free of resource startup. */
+    /**
+     * Lists active variants in discovery order. Keep construction and this method free of resource startup.
+     *
+     * @return the variants to run, by default all constants of the enum
+     */
     default List<V> variants() {
         return List.of(variantType().getEnumConstants());
     }
 
-    /** Supplies the parameter resolvers for one test invocation. Elara also resolves the variant enum itself. */
+    /**
+     * Supplies the parameter resolvers for one test invocation. Elara also resolves the variant enum itself.
+     *
+     * @param variant the variant of the test invocation
+     * @return the resolvers of the implementation parameters of that variant
+     */
     List<ParameterResolver> parameterResolvers(V variant);
 }

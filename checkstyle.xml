@@ -59,8 +59,42 @@
 
     <module name="SuppressWarningsFilter"/>
 
+    <!-- Checks for Javadoc comments: every package has a documented package-info.java -->
+    <!-- See https://checkstyle.org/checks/javadoc/index.html -->
+    <module name="JavadocPackage"/>
+
     <module name="TreeWalker">
         <module name="SuppressWarningsHolder"/>
+
+        <!-- Checks for Javadoc comments: every public and protected type, member, and package is documented -->
+        <!-- See https://checkstyle.org/checks/javadoc/index.html -->
+        <module name="MissingJavadocPackage"/>
+        <module name="MissingJavadocType">
+            <property name="scope" value="protected"/>
+        </module>
+        <module name="MissingJavadocMethod">
+            <property name="scope" value="protected"/>
+            <property name="allowMissingPropertyJavadoc" value="false"/>
+            <property name="allowedAnnotations" value="Override"/>
+            <property name="tokens" value="METHOD_DEF, CTOR_DEF, ANNOTATION_FIELD_DEF, COMPACT_CTOR_DEF"/>
+        </module>
+        <module name="JavadocVariable">
+            <property name="accessModifiers" value="public, protected"/>
+        </module>
+        <module name="JavadocType">
+            <property name="scope" value="protected"/>
+            <property name="allowMissingParamTags" value="false"/>
+        </module>
+        <module name="JavadocMethod">
+            <property name="accessModifiers" value="public, protected"/>
+            <property name="allowedAnnotations" value="Override"/>
+            <property name="validateThrows" value="false"/>
+        </module>
+        <module name="SummaryJavadoc"/>
+        <module name="InvalidJavadocPosition"/>
+        <module name="JavadocMissingWhitespaceAfterAsterisk"/>
+        <module name="NonEmptyAtclauseDescription"/>
+        <module name="AtclauseOrder"/>
 
         <!-- Checks for annotations -->
         <module name="PackageAnnotation"/>

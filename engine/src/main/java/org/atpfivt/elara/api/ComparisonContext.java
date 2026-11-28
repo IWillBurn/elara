@@ -33,14 +33,25 @@ public final class ComparisonContext {
     private ComparisonContext() {
     }
 
-    /** The active enum variant, if this context represents one comparison invocation. */
+    /**
+     * The active enum variant, if this context represents one comparison invocation.
+     *
+     * @param context the extension context of a test, a test invocation, or one of its resolvers
+     * @return the variant of the current implementation leaf, or empty outside a comparison invocation
+     */
     public static Optional<Variant> variant(ExtensionContext context) {
         return context.getTestMethod().map(method -> method.getAnnotation(ImplementationLeaf.class))
                 .flatMap(leaf -> Arrays.stream(leaf.variantType().getEnumConstants())
                         .filter(variant -> variant.name().equals(leaf.value())).findFirst());
     }
 
-    /** The comparison class context, or its current class-template invocation when applicable. */
+    /**
+     * The comparison class context, or its current class-template invocation when applicable.
+     *
+     * @param context the extension context of the comparison class, one of its tests, or one of their resolvers
+     * @return the nearest enclosing context of the comparison class
+     * @throws ExtensionConfigurationException when no enclosing context belongs to a comparison class
+     */
     public static ExtensionContext classContext(ExtensionContext context) {
         var current = Optional.of(context);
         while (current.isPresent()) {

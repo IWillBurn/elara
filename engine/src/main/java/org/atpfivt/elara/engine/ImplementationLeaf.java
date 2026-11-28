@@ -35,7 +35,17 @@ import org.atpfivt.elara.api.Variant;
 @Documented
 public @interface ImplementationLeaf {
 
+    /**
+     * The variant of the generated test method.
+     *
+     * @return the name of the variant enum constant
+     */
     String value();
 
+    /**
+     * The enum the variant belongs to.
+     *
+     * @return the variant enum class
+     */
     Class<? extends Variant> variantType();
 }

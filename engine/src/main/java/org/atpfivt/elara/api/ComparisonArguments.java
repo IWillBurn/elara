@@ -32,5 +32,10 @@ import org.apiguardian.api.API;
 @Documented
 public @interface ComparisonArguments {
 
+    /**
+     * The number of leading parameters that the argument set supplies.
+     *
+     * @return the count of argument-set parameters; the remaining parameters come from Elara and Jupiter resolvers
+     */
     int value();
 }

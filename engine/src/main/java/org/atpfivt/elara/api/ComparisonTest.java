@@ -44,6 +44,10 @@ import org.apiguardian.api.API;
 @Inherited
 public @interface ComparisonTest {
 
-    /** A source with a no-arg constructor that declares variants and may provide Jupiter extensions. */
+    /**
+     * A source with a no-arg constructor that declares variants and may provide Jupiter extensions.
+     *
+     * @return the source class
+     */
     Class<? extends ComparisonSource<?>> source();
 }

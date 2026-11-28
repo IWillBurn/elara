@@ -40,6 +40,10 @@ public final class HideComparisonClassesFilter implements PostDiscoveryFilter {
     private static final FilterResult EXCLUDED = FilterResult
             .excluded("@ComparisonTest classes run in Elara");
 
+    /** Instantiated by the JUnit Platform through {@code ServiceLoader}; not meant to be called directly. */
+    public HideComparisonClassesFilter() {
+    }
+
     @Override
     public FilterResult apply(TestDescriptor descriptor) {
         if (descriptor.getUniqueId().getEngineId().filter(NestedJupiter.ENGINE_ID::equals).isEmpty()) {

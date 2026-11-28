@@ -13,8 +13,44 @@
     <packaging>pom</packaging>
     <name>Elara documentation</name>
 
+    <properties>
+        <!-- The site published to GitHub Pages: index.html (this guide) and apidocs/ (the Javadoc of the library) -->
+        <site.directory>${project.build.directory}/generated-docs</site.directory>
+        <javadoc.directory>${site.directory}/apidocs</javadoc.directory>
+    </properties>
+
+    <dependencies>
+        <!-- The Javadoc jar of the library, built by the engine module and unpacked into the site -->
+        <dependency>
+            <groupId>org.atpfivt.elara</groupId>
+            <artifactId>elara</artifactId>
+            <version>${project.version}</version>
+            <classifier>javadoc</classifier>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>unpack-javadoc</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>unpack-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <includeGroupIds>org.atpfivt.elara</includeGroupIds>
+                            <includeClassifiers>javadoc</includeClassifiers>
+                            <outputDirectory>${javadoc.directory}</outputDirectory>
+                            <excludes>META-INF/**</excludes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.asciidoctor</groupId>
                 <artifactId>asciidoctor-maven-plugin</artifactId>
@@ -37,9 +73,12 @@
                         </failIf>
                     </logHandler>
                     <backend>html5</backend>
+                    <outputDirectory>${site.directory}</outputDirectory>
                     <attributes>
                         <project-version>${project.version}</project-version>
                         <junit-version>${junit.version}</junit-version>
+                        <!-- Relative link from index.html to the Javadoc, see javadoc.directory -->
+                        <javadoc>apidocs</javadoc>
                     </attributes>
                 </configuration>
                 <executions>

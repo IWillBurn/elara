@@ -30,16 +30,26 @@ public interface Variant {
     /**
      * The constant name identifies the variant in test selectors; {@link SkipMarker} annotations name the constant
      * itself.
+     *
+     * @return the name of the enum constant
      */
     @NullUnmarked
     String name();
 
-    /** The label shown in the test tree. */
+    /**
+     * The label shown in the test tree.
+     *
+     * @return the display name of the variant, by default its constant name
+     */
     default String testName() {
         return name();
     }
 
-    /** Whether this variant is a reference implementation. */
+    /**
+     * Whether this variant is a reference implementation.
+     *
+     * @return {@code true} for an oracle, {@code false} by default
+     */
     default boolean isOracle() {
         return false;
     }

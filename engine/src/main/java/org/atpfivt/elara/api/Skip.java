@@ -44,10 +44,18 @@ import org.apiguardian.api.API;
 @Repeatable(Skip.List.class)
 public @interface Skip {
 
-    /** Name of the variant enum constant to skip; a name the enum lacks invalidates the method. */
+    /**
+     * Name of the variant enum constant to skip; a name the enum lacks invalidates the method.
+     *
+     * @return the constant name
+     */
     String value();
 
-    /** Reported as the skip reason; when blank, the reason is "skipped by @Skip". */
+    /**
+     * Reported as the skip reason; when blank, the reason is "skipped by @Skip".
+     *
+     * @return the reason, or an empty string
+     */
     String description() default "";
 
     /** Holds repeated {@code @Skip} annotations; the compiler writes it, not the test author. */
@@ -55,6 +63,11 @@ public @interface Skip {
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @interface List {
+        /**
+         * The repeated annotations.
+         *
+         * @return the skips
+         */
         Skip[] value();
     }
 }

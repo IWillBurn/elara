@@ -5,7 +5,8 @@
   
 <suppressions>
     <suppress files="[/\\]target[/\\]" checks=".*" />
-    <suppress files="src[/\\]test[/\\]java[/\\]" checks="JavadocMethod" />
+    <!-- Test sources (examples, verification, fixtures) need no Javadoc -->
+    <suppress files="src[/\\]test[/\\]java[/\\]" checks="(Missing)?Javadoc.*" />
     <suppress files="src[/\\]test[/\\]java[/\\]" checks="MagicNumber" />
     <suppress files="src[/\\]test[/\\]java[/\\]" checks="VisibilityModifier" />
     <suppress files="src[/\\]test[/\\]java[/\\]" checks="MethodName" />

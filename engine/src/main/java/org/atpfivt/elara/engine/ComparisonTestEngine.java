@@ -36,6 +36,10 @@ public final class ComparisonTestEngine implements TestEngine {
 
     static final String ENGINE_ID = "elara";
 
+    /** Instantiated by the JUnit Platform through {@code ServiceLoader}; not meant to be called directly. */
+    public ComparisonTestEngine() {
+    }
+
     @Override
     public String getId() {
         return ENGINE_ID;

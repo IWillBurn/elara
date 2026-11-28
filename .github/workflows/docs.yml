@@ -28,8 +28,9 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           cache: 'maven'
-      - name: Build documentation
-        run: mvn -B verify --file pom.xml -pl doc
+      - name: Build documentation (user guide and Javadoc)
+        # -am builds the engine module first for its Javadoc jar; the build workflow runs its tests and SpotBugs
+        run: mvn -B verify --file pom.xml -pl doc -am -DskipTests -Dspotbugs.skip
       - name: Publish to GitHub Pages
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: crazy-max/ghaction-github-pages@v5

@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Elara contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package verification;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,8 +31,8 @@ import java.util.stream.IntStream;
 
 import examples.Calc;
 import examples.CalcSource;
-import org.atpfivt.comparison.api.ComparisonArguments;
-import org.atpfivt.comparison.api.ComparisonTest;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -45,7 +60,7 @@ import org.junit.platform.launcher.TestIdentifier;
 /** Runs the example classes through the Launcher API like IntelliJ / Surefire and checks what they would show. */
 class ComparisonEngineTest {
 
-    static final String MUL = "[engine:comparison-tests]/[class:examples.MulTest]";
+    static final String MUL = "[engine:elara]/[class:examples.MulTest]";
     static final String MUL_METHOD = MUL + "/[method:mul(int, int, int, examples.Calc)]";
 
     Run run;
@@ -119,7 +134,7 @@ class ComparisonEngineTest {
 
     @Test
     void rerunDifferentImplementationsAcrossArgumentSets() {
-        RerunFixture.events.clear();
+        RerunFixture.EVENTS.clear();
         String method = classId(RerunFixture.class) + "/[method:calc(int, examples.Calc)]";
         run = Run.of(selectUniqueId(method + "/[argument-set:#1]/[implementation:GOOD]"),
             selectUniqueId(method + "/[argument-set:#2]/[implementation:BUGGY]"),
@@ -130,37 +145,37 @@ class ComparisonEngineTest {
             run.leaves());
         assertEquals(List.of("beforeAll", "source", "new Good", "before Good", "1 Good", "after Good",
             "new Buggy", "before Buggy", "2 Buggy", "after Buggy",
-            "new Good", "before Good", "3 Good", "after Good", "afterAll"), RerunFixture.events);
+            "new Good", "before Good", "3 Good", "after Good", "afterAll"), RerunFixture.EVENTS);
         assertTrue(run.tree(RerunFixture.class.getName()).contains("Buggy ✘ intentional failure"));
     }
 
     @Test
     void rerunLeafInOneClassInvocation() {
-        RerunFixture.events.clear();
+        RerunFixture.EVENTS.clear();
         String leaf = classId(TemplateFixture.class)
                 + "/[class-invocation:#2]/[method:calc(int, examples.Calc)]/[argument-set:#1]/[implementation:GOOD]";
         run = Run.of(selectUniqueId(leaf));
 
         assertEquals(List.of("TemplateFixture > [2] value = 8 > calc(int, Calc) > [1] 1 > Good"), run.leaves());
         assertEquals(List.of("beforeAll", "beforeInvocation 8", "source", "new Good", "before Good", "1 Good",
-            "after Good", "afterInvocation 8", "afterAll"), RerunFixture.events);
+            "after Good", "afterInvocation 8", "afterAll"), RerunFixture.EVENTS);
     }
 
     @Test
     void rerunPlainLeafInOneClassInvocation() {
-        RerunFixture.events.clear();
+        RerunFixture.EVENTS.clear();
         String leaf = classId(TemplateFixture.class)
                 + "/[class-invocation:#2]/[method:plain(examples.Calc)]/[implementation:GOOD]";
         run = Run.of(selectUniqueId(leaf));
 
         assertEquals(List.of("TemplateFixture > [2] value = 8 > plain(Calc) > Good"), run.leaves());
         assertEquals(List.of("beforeAll", "beforeInvocation 8", "new Good", "before Good", "plain Good",
-            "after Good", "afterInvocation 8", "afterAll"), RerunFixture.events);
+            "after Good", "afterInvocation 8", "afterAll"), RerunFixture.EVENTS);
     }
 
     @Test
     void rerunAcrossAllAndSpecificClassInvocations() {
-        RerunFixture.events.clear();
+        RerunFixture.EVENTS.clear();
         String classId = classId(TemplateFixture.class);
         String method = "/[method:calc(int, examples.Calc)]";
         run = Run.of(selectUniqueId(classId + method + "/[argument-set:#1]/[implementation:GOOD]"),
@@ -172,7 +187,7 @@ class ComparisonEngineTest {
     }
 
     private static String classId(Class<?> type) {
-        return "[engine:comparison-tests]/[class:" + type.getName() + "]";
+        return "[engine:elara]/[class:" + type.getName() + "]";
     }
 
     @ComparisonTest(source = CalcSource.class)
@@ -180,44 +195,44 @@ class ComparisonEngineTest {
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class RerunFixture {
 
-        static final List<String> events = new ArrayList<>();
+        static final List<String> EVENTS = new ArrayList<>();
         private final Calc implementation;
 
         RerunFixture(Calc implementation) {
             this.implementation = implementation;
-            events.add("new " + implementation.getClass().getSimpleName());
+            EVENTS.add("new " + implementation.getClass().getSimpleName());
         }
 
         @BeforeAll
         static void beforeAll() {
-            events.add("beforeAll");
+            EVENTS.add("beforeAll");
         }
 
         @AfterAll
         static void afterAll() {
-            events.add("afterAll");
+            EVENTS.add("afterAll");
         }
 
         @BeforeEach
         void before(Calc subject) {
             assertSame(implementation, subject);
-            events.add("before " + subject.getClass().getSimpleName());
+            EVENTS.add("before " + subject.getClass().getSimpleName());
         }
 
         @AfterEach
         void after(Calc subject) {
             assertSame(implementation, subject);
-            events.add("after " + subject.getClass().getSimpleName());
+            EVENTS.add("after " + subject.getClass().getSimpleName());
         }
 
         @Test
         void plain(Calc subject) {
             assertSame(implementation, subject);
-            events.add("plain " + subject.getClass().getSimpleName());
+            EVENTS.add("plain " + subject.getClass().getSimpleName());
         }
 
         static IntStream values() {
-            events.add("source");
+            EVENTS.add("source");
             return IntStream.of(1, 2, 3);
         }
 
@@ -226,7 +241,7 @@ class ComparisonEngineTest {
         @MethodSource("values")
         void calc(int value, Calc subject) {
             assertSame(implementation, subject);
-            events.add(value + " " + subject.getClass().getSimpleName());
+            EVENTS.add(value + " " + subject.getClass().getSimpleName());
             if (subject instanceof Calc.Buggy) {
                 throw new AssertionError("intentional failure");
             }
@@ -249,12 +264,12 @@ class ComparisonEngineTest {
 
         @BeforeParameterizedClassInvocation
         static void beforeInvocation(int value) {
-            events.add("beforeInvocation " + value);
+            EVENTS.add("beforeInvocation " + value);
         }
 
         @AfterParameterizedClassInvocation
         static void afterInvocation(int value) {
-            events.add("afterInvocation " + value);
+            EVENTS.add("afterInvocation " + value);
         }
     }
 

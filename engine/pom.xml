@@ -4,13 +4,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>org.atpfivt.comparison</groupId>
-        <artifactId>comparison-engine-parent</artifactId>
+        <groupId>org.atpfivt.elara</groupId>
+        <artifactId>elara-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>comparison-engine</artifactId>
-    <name>comparison engine, generated-carrier variant (library: API + TestEngine generating carrier classes)</name>
+    <artifactId>elara</artifactId>
+    <name>Elara (library: API + TestEngine generating carrier classes)</name>
 
     <properties>
         <byte-buddy.version>1.18.17</byte-buddy.version>
@@ -81,7 +81,7 @@
                             <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
                         </manifest>
                         <manifestEntries>
-                            <Automatic-Module-Name>org.atpfivt.comparison</Automatic-Module-Name>
+                            <Automatic-Module-Name>org.atpfivt.elara</Automatic-Module-Name>
                         </manifestEntries>
                     </archive>
                 </configuration>

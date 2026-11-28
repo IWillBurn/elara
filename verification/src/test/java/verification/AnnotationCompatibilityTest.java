@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Elara contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package verification;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,8 +31,8 @@ import java.util.stream.Stream;
 
 import examples.Calc;
 import examples.CalcSource;
-import org.atpfivt.comparison.api.ComparisonArguments;
-import org.atpfivt.comparison.api.ComparisonTest;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -40,20 +55,20 @@ class AnnotationCompatibilityTest {
 
     @Test
     void composedTestKeepsItsExtensionAndResolvesOnlyTheImplementationParameter() {
-        ComposedTestFixture.events.clear();
+        ComposedTestFixture.EVENTS.clear();
         Run run = Run.of(selectClass(ComposedTestFixture.class));
 
         assertPassed(run, ComposedTestFixture.class, 2);
-        assertEquals(List.of("Good", "Buggy"), ComposedTestFixture.events);
+        assertEquals(List.of("Good", "Buggy"), ComposedTestFixture.EVENTS);
     }
 
     @Test
     void composedParameterizedTestResolvesFactoryParametersAndIndexedObjectArguments() {
-        FactoryFixture.events.clear();
+        FactoryFixture.EVENTS.clear();
         Run run = Run.of(selectClass(FactoryFixture.class));
 
         assertPassed(run, FactoryFixture.class, 2);
-        assertEquals(List.of("source", "before Good", "before Buggy"), FactoryFixture.events);
+        assertEquals(List.of("source", "before Good", "before Buggy"), FactoryFixture.EVENTS);
     }
 
     @Test
@@ -121,7 +136,7 @@ class AnnotationCompatibilityTest {
     @SuppressWarnings("NewClassNamingConvention")
     static class ComposedTestFixture {
 
-        static final List<String> events = new ArrayList<>();
+        static final List<String> EVENTS = new ArrayList<>();
 
         @ComposedTest
         void compare(Object input, Calc implementation) {
@@ -135,7 +150,7 @@ class AnnotationCompatibilityTest {
         @Override
         public void beforeEach(ExtensionContext context) {
             assertTrue(context.getRequiredTestMethod().isAnnotationPresent(ComposedTest.class));
-            ComposedTestFixture.events.add(context.getDisplayName());
+            ComposedTestFixture.EVENTS.add(context.getDisplayName());
         }
 
         @Override
@@ -162,10 +177,10 @@ class AnnotationCompatibilityTest {
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class FactoryFixture {
 
-        static final List<String> events = new ArrayList<>();
+        static final List<String> EVENTS = new ArrayList<>();
 
         static Stream<Object> cases(String input) {
-            events.add("source");
+            EVENTS.add("source");
             return Stream.of(input);
         }
 
@@ -193,7 +208,7 @@ class AnnotationCompatibilityTest {
 
         @Override
         public void beforeEach(ExtensionContext context) {
-            FactoryFixture.events.add("before " + context.getDisplayName());
+            FactoryFixture.EVENTS.add("before " + context.getDisplayName());
         }
 
         @Override

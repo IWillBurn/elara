@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Elara contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package verification;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -11,11 +26,11 @@ import static org.junit.platform.engine.discovery.DiscoverySelectors.selectUniqu
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import org.atpfivt.comparison.api.ComparisonArguments;
-import org.atpfivt.comparison.api.ComparisonContext;
-import org.atpfivt.comparison.api.ComparisonSource;
-import org.atpfivt.comparison.api.ComparisonTest;
-import org.atpfivt.comparison.api.Variant;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.atpfivt.elara.api.ComparisonContext;
+import org.atpfivt.elara.api.ComparisonSource;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.atpfivt.elara.api.Variant;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,22 +64,22 @@ class ComparisonSourceTest {
         Source.reset();
         LauncherFactory.create().discover(LauncherDiscoveryRequestBuilder.discoveryRequest()
                 .selectors(selectClass(Fixture.class)).build());
-        assertEquals(0, Source.arguments.get());
-        assertEquals(0, Resource.opened.get());
+        assertEquals(0, Source.ARGUMENTS.get());
+        assertEquals(0, Resource.OPENED.get());
 
         Run full = Run.of(selectClass(Fixture.class));
         assertSuccessful(full, 12);
-        assertEquals(12, Source.arguments.get());
-        assertEquals(12, Source.endpointClaims.get());
-        assertEquals(2, Resource.opened.get());
-        assertEquals(2, Resource.closed.get());
-        assertEquals(1, Source.beforeAll.get());
-        assertEquals(1, Source.afterAll.get());
-        assertEquals(2, Source.beforeInvocation.get());
-        assertEquals(2, Source.afterInvocation.get());
-        assertEquals(12, Source.beforeEach.get());
-        assertEquals(12, Source.afterEach.get());
-        assertEquals(1, RunResource.closed.get());
+        assertEquals(12, Source.ARGUMENTS.get());
+        assertEquals(12, Source.ENDPOINT_CLAIMS.get());
+        assertEquals(2, Resource.OPENED.get());
+        assertEquals(2, Resource.CLOSED.get());
+        assertEquals(1, Source.BEFORE_ALL.get());
+        assertEquals(1, Source.AFTER_ALL.get());
+        assertEquals(2, Source.BEFORE_INVOCATION.get());
+        assertEquals(2, Source.AFTER_INVOCATION.get());
+        assertEquals(12, Source.BEFORE_EACH.get());
+        assertEquals(12, Source.AFTER_EACH.get());
+        assertEquals(1, RunResource.CLOSED.get());
 
         TestIdentifier selected = full.all().stream().filter(TestIdentifier::isTest)
                 .filter(id -> id.getDisplayName().equals("via proxy"))
@@ -73,17 +88,17 @@ class ComparisonSourceTest {
         Run single = Run.of(selectUniqueId(selected.getUniqueIdObject()));
         assertSuccessful(single, 1);
         assertEquals(List.of(full.path(selected)), single.leaves());
-        assertEquals(1, Source.arguments.get());
-        assertEquals(1, Source.endpointClaims.get());
-        assertEquals(1, Resource.opened.get());
-        assertEquals(1, Resource.closed.get());
-        assertEquals(1, Source.beforeAll.get());
-        assertEquals(1, Source.afterAll.get());
-        assertEquals(1, Source.beforeInvocation.get());
-        assertEquals(1, Source.afterInvocation.get());
-        assertEquals(1, Source.beforeEach.get());
-        assertEquals(1, Source.afterEach.get());
-        assertEquals(1, RunResource.closed.get());
+        assertEquals(1, Source.ARGUMENTS.get());
+        assertEquals(1, Source.ENDPOINT_CLAIMS.get());
+        assertEquals(1, Resource.OPENED.get());
+        assertEquals(1, Resource.CLOSED.get());
+        assertEquals(1, Source.BEFORE_ALL.get());
+        assertEquals(1, Source.AFTER_ALL.get());
+        assertEquals(1, Source.BEFORE_INVOCATION.get());
+        assertEquals(1, Source.AFTER_INVOCATION.get());
+        assertEquals(1, Source.BEFORE_EACH.get());
+        assertEquals(1, Source.AFTER_EACH.get());
+        assertEquals(1, RunResource.CLOSED.get());
     }
 
     private static void assertSuccessful(Run run, int count) {
@@ -157,28 +172,28 @@ class ComparisonSourceTest {
             BeforeClassTemplateInvocationCallback, AfterClassTemplateInvocationCallback,
             BeforeEachCallback, AfterEachCallback {
         private static final Namespace NAMESPACE = Namespace.create(Source.class);
-        static final AtomicInteger arguments = new AtomicInteger();
-        static final AtomicInteger endpointClaims = new AtomicInteger();
-        static final AtomicInteger beforeAll = new AtomicInteger();
-        static final AtomicInteger afterAll = new AtomicInteger();
-        static final AtomicInteger beforeInvocation = new AtomicInteger();
-        static final AtomicInteger afterInvocation = new AtomicInteger();
-        static final AtomicInteger beforeEach = new AtomicInteger();
-        static final AtomicInteger afterEach = new AtomicInteger();
+        static final AtomicInteger ARGUMENTS = new AtomicInteger();
+        static final AtomicInteger ENDPOINT_CLAIMS = new AtomicInteger();
+        static final AtomicInteger BEFORE_ALL = new AtomicInteger();
+        static final AtomicInteger AFTER_ALL = new AtomicInteger();
+        static final AtomicInteger BEFORE_INVOCATION = new AtomicInteger();
+        static final AtomicInteger AFTER_INVOCATION = new AtomicInteger();
+        static final AtomicInteger BEFORE_EACH = new AtomicInteger();
+        static final AtomicInteger AFTER_EACH = new AtomicInteger();
         private boolean started;
 
         static void reset() {
-            arguments.set(0);
-            endpointClaims.set(0);
-            beforeAll.set(0);
-            afterAll.set(0);
-            beforeInvocation.set(0);
-            afterInvocation.set(0);
-            beforeEach.set(0);
-            afterEach.set(0);
-            Resource.opened.set(0);
-            Resource.closed.set(0);
-            RunResource.closed.set(0);
+            ARGUMENTS.set(0);
+            ENDPOINT_CLAIMS.set(0);
+            BEFORE_ALL.set(0);
+            AFTER_ALL.set(0);
+            BEFORE_INVOCATION.set(0);
+            AFTER_INVOCATION.set(0);
+            BEFORE_EACH.set(0);
+            AFTER_EACH.set(0);
+            Resource.OPENED.set(0);
+            Resource.CLOSED.set(0);
+            RunResource.CLOSED.set(0);
         }
 
         @Override
@@ -186,7 +201,7 @@ class ComparisonSourceTest {
         public void beforeAll(ExtensionContext context) {
             assertFalse(started);
             started = true;
-            beforeAll.incrementAndGet();
+            BEFORE_ALL.incrementAndGet();
             context.getStore(StoreScope.EXECUTION_REQUEST, NAMESPACE)
                     .computeIfAbsent(RunResource.class, key -> new RunResource(), RunResource.class);
         }
@@ -194,29 +209,29 @@ class ComparisonSourceTest {
         @Override
         public void afterAll(ExtensionContext context) {
             assertTrue(started);
-            afterAll.incrementAndGet();
+            AFTER_ALL.incrementAndGet();
         }
 
         @Override
         public void beforeClassTemplateInvocation(ExtensionContext context) {
-            beforeInvocation.incrementAndGet();
+            BEFORE_INVOCATION.incrementAndGet();
         }
 
         @Override
         public void afterClassTemplateInvocation(ExtensionContext context) {
-            afterInvocation.incrementAndGet();
+            AFTER_INVOCATION.incrementAndGet();
         }
 
         @Override
         public void beforeEach(ExtensionContext context) {
             assertTrue(started);
             assertInstanceOf(Backend.class, ComparisonContext.variant(context).orElseThrow());
-            beforeEach.incrementAndGet();
+            BEFORE_EACH.incrementAndGet();
         }
 
         @Override
         public void afterEach(ExtensionContext context) {
-            afterEach.incrementAndGet();
+            AFTER_EACH.incrementAndGet();
         }
 
         @Override
@@ -234,7 +249,7 @@ class ComparisonSourceTest {
                     var classStore = ComparisonContext.classContext(context).getStore(NAMESPACE);
                     var resource = classStore.computeIfAbsent(Resource.class, key -> new Resource(), Resource.class);
                     return context.getStore(NAMESPACE).computeIfAbsent(Argument.class, key -> {
-                        arguments.incrementAndGet();
+                        ARGUMENTS.incrementAndGet();
                         return new Argument(variant, resource);
                     }, Argument.class);
                 }
@@ -244,7 +259,7 @@ class ComparisonSourceTest {
                     if (parameter.getParameter().getType() != Endpoint.class) {
                         return false;
                     }
-                    endpointClaims.incrementAndGet();
+                    ENDPOINT_CLAIMS.incrementAndGet();
                     return true;
                 }
 
@@ -257,23 +272,23 @@ class ComparisonSourceTest {
     }
 
     static class RunResource implements AutoCloseable {
-        static final AtomicInteger closed = new AtomicInteger();
+        static final AtomicInteger CLOSED = new AtomicInteger();
 
         @Override
         public void close() {
-            closed.incrementAndGet();
+            CLOSED.incrementAndGet();
         }
     }
 
     static class Resource implements AutoCloseable {
-        static final AtomicInteger opened = new AtomicInteger();
-        static final AtomicInteger closed = new AtomicInteger();
+        static final AtomicInteger OPENED = new AtomicInteger();
+        static final AtomicInteger CLOSED = new AtomicInteger();
 
         private boolean isClosed;
         private @Nullable Integer classArgument;
 
         Resource() {
-            opened.incrementAndGet();
+            OPENED.incrementAndGet();
         }
 
         void use(int value) {
@@ -287,7 +302,7 @@ class ComparisonSourceTest {
         public void close() {
             assertFalse(isClosed);
             isClosed = true;
-            closed.incrementAndGet();
+            CLOSED.incrementAndGet();
         }
     }
 }

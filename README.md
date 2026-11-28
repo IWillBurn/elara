@@ -1,18 +1,18 @@
-# JUnit Comparison Engine
+# Elara — comparison testing for JUnit Jupiter
 
-Run the same JUnit Jupiter tests against multiple implementations of a contract. Give each implementation a named result in the test tree so you can see which one failed and rerun it directly.
+Elara runs the same JUnit Jupiter tests against multiple implementations of a contract. It gives each implementation a named result in the test tree so you can see which one failed and rerun it directly.
 
-Use the engine to compare a reference implementation with a replacement, test several backends, or check an optimized implementation against the same inputs and assertions.
+Use Elara to compare a reference implementation with a replacement, test several backends, or check an optimized implementation against the same inputs and assertions.
 
-The [user guide](https://iwillburn.github.io/junit-comparison-engine/) explains the motivation, the API, lifecycle, extension compatibility, and reruns.
+The [user guide](https://atp-mipt.github.io/elara/) explains the motivation, the API, lifecycle, extension compatibility, and reruns.
 
 ## Quick start
 
 You need JDK 21 and Maven 3.9 or later.
 
 ```sh
-git clone https://github.com/IWillBurn/junit-comparison-engine.git
-cd junit-comparison-engine
+git clone https://github.com/atp-mipt/elara.git
+cd elara
 mvn clean verify
 ```
 
@@ -21,8 +21,8 @@ The multiplication example runs two input rows against the `GOOD` and `BUGGY` va
 ```java
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.atpfivt.comparison.api.ComparisonArguments;
-import org.atpfivt.comparison.api.ComparisonTest;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -59,7 +59,7 @@ The current version is a source-built snapshot. Install it in your local Maven r
 mvn -pl engine -am install
 ```
 
-Add the engine as a test dependency. Use the JUnit BOM to keep the Jupiter and Platform modules on **6.1.3**, the version used by this project.
+Add Elara as a test dependency. Use the JUnit BOM to keep the Jupiter and Platform modules on **6.1.3**, the version used by this project.
 
 ```xml
 <dependencyManagement>
@@ -76,19 +76,19 @@ Add the engine as a test dependency. Use the JUnit BOM to keep the Jupiter and P
 
 <dependencies>
     <dependency>
-        <groupId>org.atpfivt.comparison</groupId>
-        <artifactId>comparison-engine</artifactId>
+        <groupId>org.atpfivt.elara</groupId>
+        <artifactId>elara</artifactId>
         <version>0.1.0-SNAPSHOT</version>
         <scope>test</scope>
     </dependency>
 </dependencies>
 ```
 
-Place your comparison class under `src/test/java` and run `mvn test` with Maven Surefire. This project uses Surefire 3.5.4. The engine is discovered automatically on the test classpath.
+Place your comparison class under `src/test/java` and run `mvn test` with Maven Surefire. This project uses Surefire 3.5.4. Elara is discovered automatically on the test classpath.
 
 ## Supply variants and arguments
 
-**`@ComparisonTest(source = MySource.class)`** runs the constants selected by `ComparisonSource<V>.variants()`. The source supplies Jupiter parameter resolvers for each selected variant. [ComparisonSource.java](engine/src/main/java/org/atpfivt/comparison/api/ComparisonSource.java)
+**`@ComparisonTest(source = MySource.class)`** runs the constants selected by `ComparisonSource<V>.variants()`. The source supplies Jupiter parameter resolvers for each selected variant. [ComparisonSource.java](engine/src/main/java/org/atpfivt/elara/api/ComparisonSource.java)
 
 Tests can receive the current variant as a parameter typed as the enum, as `Variant`, or as an interface of your own that extends `Variant`; a parameterized test takes it after its argument-set parameters. [VariantTest.java](examples/src/test/java/examples/VariantTest.java)
 
@@ -104,11 +104,11 @@ void reportsTheVariant(Variant variant, TestInfo info) {
 }
 ```
 
-To skip a variant on a method, use the library's `@Skip` with the constant's name, or declare a type-safe annotation for your enum once and mark it with `@SkipMarker`. The engine reads the annotation's `value()` and, by convention, an optional `description()`. [Skip.java](examples/src/test/java/examples/Skip.java) · [SkipTest.java](examples/src/test/java/examples/SkipTest.java)
+To skip a variant on a method, use the library's `@Skip` with the constant's name, or declare a type-safe annotation for your enum once and mark it with `@SkipMarker`. Elara reads the annotation's `value()` and, by convention, an optional `description()`. [Skip.java](examples/src/test/java/examples/Skip.java) · [SkipTest.java](examples/src/test/java/examples/SkipTest.java)
 
 ```java
 @Test
-@Skip("ORACLE")                                            // org.atpfivt.comparison.api.Skip, by name
+@Skip("ORACLE")                                            // org.atpfivt.elara.api.Skip, by name
 @Skip(value = "MYSQL", description = "this type is buggy in MySQL")
 void jsonColumn(Database db) { ... }
 ```
@@ -139,7 +139,7 @@ void jsonColumn(Database db) { ... }
 
 A source can implement Jupiter `BeforeAllCallback` and `AfterAllCallback` for the comparison class, the class-template invocation callbacks for each invocation of a parameterized class, and `BeforeEachCallback` and `AfterEachCallback` for individual tests. Use the Jupiter store to own closeable resources. `ComparisonContext.classContext(context)` locates the store's owning class or class-template invocation from a test or its resolver.
 
-For parameter order, resource lifetime, and extension behavior, see the [user guide](https://iwillburn.github.io/junit-comparison-engine/).
+For parameter order, resource lifetime, and extension behavior, see the [user guide](https://atp-mipt.github.io/elara/).
 
 ## How it works
 
@@ -151,10 +151,14 @@ flowchart LR
     D --> E["<b>Reporting</b><br/><br/>Maps results to source"]
 ```
 
-The engine generates a subclass of the test class and delegates execution to Jupiter. Jupiter handles parameter sources, lifecycle callbacks, and extensions on the generated tests. The engine reports results against the original test methods so runners can navigate to the test and select individual implementations. Extensions that inspect test metadata can see the generated classes and methods.
+Elara is a JUnit Platform `TestEngine` with the id `elara`. It generates a subclass of the test class and delegates execution to Jupiter. Jupiter handles parameter sources, lifecycle callbacks, and extensions on the generated tests. Elara reports results against the original test methods so runners can navigate to the test and select individual implementations. Extensions that inspect test metadata can see the generated classes and methods.
 
 ## Contributing
 
 The [`engine`](engine) module contains the API and the JUnit Platform engine. The [`examples`](examples) module demonstrates behavior, and [`verification`](verification) checks test trees, lifecycle, extension compatibility, and reruns through the Launcher API. The [`doc`](doc) module builds the user guide with Asciidoctor; `mvn -pl doc verify` writes it to `doc/target/generated-docs/index.html`, and the build workflow publishes it to GitHub Pages on every push to `main`.
 
-Run `mvn clean verify` before submitting a change. For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior. [GitHub Issues](https://github.com/IWillBurn/junit-comparison-engine/issues)
+Run `mvn clean verify` before submitting a change. The build runs [Checkstyle](checkstyle.xml) on all sources, and every Java file must start with the [license header](checkstyle-header.txt). For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior. [GitHub Issues](https://github.com/atp-mipt/elara/issues)
+
+## License
+
+Elara is released under the [Apache License, Version 2.0](LICENSE).

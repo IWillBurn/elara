@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Elara contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package verification;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -14,13 +29,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.atpfivt.comparison.api.ComparisonArguments;
-import org.atpfivt.comparison.api.ComparisonContext;
-import org.atpfivt.comparison.api.ComparisonSource;
-import org.atpfivt.comparison.api.ComparisonTest;
-import org.atpfivt.comparison.api.Skip;
-import org.atpfivt.comparison.api.SkipMarker;
-import org.atpfivt.comparison.api.Variant;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.atpfivt.elara.api.ComparisonContext;
+import org.atpfivt.elara.api.ComparisonSource;
+import org.atpfivt.elara.api.ComparisonTest;
+import org.atpfivt.elara.api.Skip;
+import org.atpfivt.elara.api.SkipMarker;
+import org.atpfivt.elara.api.Variant;
 import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -82,7 +97,8 @@ class VariantSkipTest {
     void reportsSkipsOfAnotherEnumAsAnUnsupportedMethod() {
         Run run = Run.of(selectClass(ForeignSkip.class));
         String tree = run.tree(ForeignSkip.class.getName());
-        assertTrue(tree.contains("↷ @SkipOther skips Other.ONE but the comparison source supplies Backend variants"), tree);
+        assertTrue(tree.contains("↷ @SkipOther skips Other.ONE but the comparison source supplies Backend variants"),
+            tree);
         assertFalse(tree.contains("✘"), tree);
         assertEquals(List.of(), run.violations);
     }

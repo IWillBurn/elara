@@ -1,10 +1,25 @@
 /*
+ * Copyright 2026 Elara contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Lifecycle per leaf: @BeforeEach/@AfterEach and a new instance of the class (instances 1 through 6),
  * @BeforeAll once. Compare with PlainLifecycleTest, the same class in plain Jupiter.
  *
- * The order of the leaves depends on the variant. class-template runs them "by implementation": first all Good
- * (instances 1 through 3), then all Buggy (instances 4 through 6). generated-carrier and jupiter-descriptors run them in the order of the
- * tree: per argument set Good, then Buggy.
+ * The order of the leaves depends on the engine. A parameterized class over the implementations would run them
+ * "by implementation": first all Good (instances 1 through 3), then all Buggy (instances 4 through 6). Elara runs
+ * them in the order of the tree: per argument set Good, then Buggy.
  *
  * When this class is run alone, IntelliJ shows the "@BeforeAll" line at the end of the output. The callback runs first
  * and its output belongs to the root (the class). IntelliJ puts the root's output before the
@@ -32,8 +47,8 @@ package examples;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.atpfivt.comparison.api.ComparisonArguments;
-import org.atpfivt.comparison.api.ComparisonTest;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +57,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 @ComparisonTest(source = CalcSource.class)
-// The comparison engine supplies the implementation parameter on the generated test leaf.
+// Elara supplies the implementation parameter on the generated test leaf.
 @SuppressWarnings("JUnitMalformedDeclaration")
 class LifecycleTest {
 

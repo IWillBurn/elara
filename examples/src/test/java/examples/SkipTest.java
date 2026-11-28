@@ -1,6 +1,21 @@
 /*
+ * Copyright 2026 Elara contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+/*
  * Two ways to skip a variant. @Skip (Skip.java in this package) is the project's own annotation, typed with
- * CalcVariant and found by the engine through @SkipMarker; the library's org.atpfivt.comparison.api.Skip names the
+ * CalcVariant and found by Elara through @SkipMarker; the library's org.atpfivt.elara.api.Skip names the
  * constant as a string. Both remove the variant from the method on every argument set, and both report the
  * description as the skip reason, or "skipped by @Skip" without one, so the tree still shows the variant.
  *
@@ -23,8 +38,8 @@
  */
 package examples;
 
-import org.atpfivt.comparison.api.ComparisonArguments;
-import org.atpfivt.comparison.api.ComparisonTest;
+import org.atpfivt.elara.api.ComparisonArguments;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -53,7 +68,7 @@ class SkipTest {
     }
 
     @Test
-    @org.atpfivt.comparison.api.Skip(value = "BUGGY", description = "non type-safe skip")
+    @org.atpfivt.elara.api.Skip(value = "BUGGY", description = "non type-safe skip")
     void mulFourByFiveAgain(Calc calc) {
         assertEquals(20, calc.mul(4, 5));
     }

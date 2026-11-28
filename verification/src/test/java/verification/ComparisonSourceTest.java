@@ -15,11 +15,7 @@
  */
 package verification;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectUniqueId;
 
@@ -64,22 +60,22 @@ class ComparisonSourceTest {
         Source.reset();
         LauncherFactory.create().discover(LauncherDiscoveryRequestBuilder.discoveryRequest()
                 .selectors(selectClass(Fixture.class)).build());
-        assertEquals(0, Source.ARGUMENTS.get());
-        assertEquals(0, Resource.OPENED.get());
+        assertThat(Source.ARGUMENTS).hasValue(0);
+        assertThat(Resource.OPENED).hasValue(0);
 
         Run full = Run.of(selectClass(Fixture.class));
         assertSuccessful(full, 12);
-        assertEquals(12, Source.ARGUMENTS.get());
-        assertEquals(12, Source.ENDPOINT_CLAIMS.get());
-        assertEquals(2, Resource.OPENED.get());
-        assertEquals(2, Resource.CLOSED.get());
-        assertEquals(1, Source.BEFORE_ALL.get());
-        assertEquals(1, Source.AFTER_ALL.get());
-        assertEquals(2, Source.BEFORE_INVOCATION.get());
-        assertEquals(2, Source.AFTER_INVOCATION.get());
-        assertEquals(12, Source.BEFORE_EACH.get());
-        assertEquals(12, Source.AFTER_EACH.get());
-        assertEquals(1, RunResource.CLOSED.get());
+        assertThat(Source.ARGUMENTS).hasValue(12);
+        assertThat(Source.ENDPOINT_CLAIMS).hasValue(12);
+        assertThat(Resource.OPENED).hasValue(2);
+        assertThat(Resource.CLOSED).hasValue(2);
+        assertThat(Source.BEFORE_ALL).hasValue(1);
+        assertThat(Source.AFTER_ALL).hasValue(1);
+        assertThat(Source.BEFORE_INVOCATION).hasValue(2);
+        assertThat(Source.AFTER_INVOCATION).hasValue(2);
+        assertThat(Source.BEFORE_EACH).hasValue(12);
+        assertThat(Source.AFTER_EACH).hasValue(12);
+        assertThat(RunResource.CLOSED).hasValue(1);
 
         TestIdentifier selected = full.all().stream().filter(TestIdentifier::isTest)
                 .filter(id -> id.getDisplayName().equals("via proxy"))
@@ -87,25 +83,25 @@ class ComparisonSourceTest {
         Source.reset();
         Run single = Run.of(selectUniqueId(selected.getUniqueIdObject()));
         assertSuccessful(single, 1);
-        assertEquals(List.of(full.path(selected)), single.leaves());
-        assertEquals(1, Source.ARGUMENTS.get());
-        assertEquals(1, Source.ENDPOINT_CLAIMS.get());
-        assertEquals(1, Resource.OPENED.get());
-        assertEquals(1, Resource.CLOSED.get());
-        assertEquals(1, Source.BEFORE_ALL.get());
-        assertEquals(1, Source.AFTER_ALL.get());
-        assertEquals(1, Source.BEFORE_INVOCATION.get());
-        assertEquals(1, Source.AFTER_INVOCATION.get());
-        assertEquals(1, Source.BEFORE_EACH.get());
-        assertEquals(1, Source.AFTER_EACH.get());
-        assertEquals(1, RunResource.CLOSED.get());
+        assertThat(single.leaves()).containsExactly(full.path(selected));
+        assertThat(Source.ARGUMENTS).hasValue(1);
+        assertThat(Source.ENDPOINT_CLAIMS).hasValue(1);
+        assertThat(Resource.OPENED).hasValue(1);
+        assertThat(Resource.CLOSED).hasValue(1);
+        assertThat(Source.BEFORE_ALL).hasValue(1);
+        assertThat(Source.AFTER_ALL).hasValue(1);
+        assertThat(Source.BEFORE_INVOCATION).hasValue(1);
+        assertThat(Source.AFTER_INVOCATION).hasValue(1);
+        assertThat(Source.BEFORE_EACH).hasValue(1);
+        assertThat(Source.AFTER_EACH).hasValue(1);
+        assertThat(RunResource.CLOSED).hasValue(1);
     }
 
     private static void assertSuccessful(Run run, int count) {
         String tree = run.tree(Fixture.class.getName());
-        assertFalse(tree.contains("✘"), tree);
-        assertEquals(count, run.leaves().size(), tree);
-        assertEquals(List.of(), run.violations);
+        assertThat(tree).doesNotContain("✘");
+        assertThat(run.leaves()).as(tree).hasSize(count);
+        assertThat(run.violations).isEmpty();
     }
 
     @ComparisonTest(source = Source.class)
@@ -125,17 +121,17 @@ class ComparisonSourceTest {
 
         @BeforeEach
         void beforeEach(Argument argument) {
-            assertSame(constructed, argument);
+            assertThat(argument).isSameAs(constructed);
         }
 
         @Test
         void plain(Argument argument, Endpoint endpoint, Backend variant, TestInfo info) {
-            assertSame(constructed, argument);
-            assertSame(variant, argument.variant());
-            assertSame(variant, endpoint.variant());
-            assertEquals(info.getDisplayName(), variant.testName());
-            assertEquals(variant == Backend.DIRECT, variant.isOracle());
-            assertFalse(argument.resource().isClosed);
+            assertThat(argument).isSameAs(constructed);
+            assertThat(argument.variant()).isSameAs(variant);
+            assertThat(endpoint.variant()).isSameAs(variant);
+            assertThat(variant.testName()).isEqualTo(info.getDisplayName());
+            assertThat(variant.isOracle()).isEqualTo(variant == Backend.DIRECT);
+            assertThat(argument.resource().isClosed).isFalse();
         }
 
         @ParameterizedTest
@@ -199,7 +195,7 @@ class ComparisonSourceTest {
         @Override
         @SuppressWarnings("resource") // Jupiter closes the resource with the request store.
         public void beforeAll(ExtensionContext context) {
-            assertFalse(started);
+            assertThat(started).isFalse();
             started = true;
             BEFORE_ALL.incrementAndGet();
             context.getStore(StoreScope.EXECUTION_REQUEST, NAMESPACE)
@@ -208,7 +204,7 @@ class ComparisonSourceTest {
 
         @Override
         public void afterAll(ExtensionContext context) {
-            assertTrue(started);
+            assertThat(started).isTrue();
             AFTER_ALL.incrementAndGet();
         }
 
@@ -224,8 +220,8 @@ class ComparisonSourceTest {
 
         @Override
         public void beforeEach(ExtensionContext context) {
-            assertTrue(started);
-            assertInstanceOf(Backend.class, ComparisonContext.variant(context).orElseThrow());
+            assertThat(started).isTrue();
+            assertThat(ComparisonContext.variant(context).orElseThrow()).isInstanceOf(Backend.class);
             BEFORE_EACH.incrementAndGet();
         }
 
@@ -241,7 +237,7 @@ class ComparisonSourceTest {
 
         @Override
         public List<ParameterResolver> parameterResolvers(Backend variant) {
-            assertTrue(started);
+            assertThat(started).isTrue();
             return List.of(new TypeBasedParameterResolver<Argument>() {
                 @Override
                 @SuppressWarnings("resource") // Jupiter closes the resource with the class store.
@@ -295,12 +291,12 @@ class ComparisonSourceTest {
             if (classArgument == null) {
                 classArgument = value;
             }
-            assertEquals(classArgument.intValue(), value);
+            assertThat(value).isEqualTo(classArgument.intValue());
         }
 
         @Override
         public void close() {
-            assertFalse(isClosed);
+            assertThat(isClosed).isFalse();
             isClosed = true;
             CLOSED.incrementAndGet();
         }

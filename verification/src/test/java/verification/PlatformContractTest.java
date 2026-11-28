@@ -15,16 +15,14 @@
  */
 package verification;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectPackage;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectUniqueId;
 import static org.junit.platform.engine.discovery.PackageNameFilter.excludePackageNames;
 
 import java.util.List;
-import java.util.Set;
 
 import fixtures.FinalFixture;
 import fixtures.TaggedFixture;
@@ -40,27 +38,29 @@ class PlatformContractTest {
     void tagFilter() {
         Run run = Run.of(request -> request.selectors(selectClass(TaggedFixture.class))
                 .filters(TagFilter.includeTags("fast")));
-        assertEquals(List.of(), run.violations);
-        assertEquals(Set.of("TaggedFixture > fast(Calc) > Good", "TaggedFixture > fast(Calc) > Buggy",
-            "TaggedFixture > parameterized(int, Calc) > [1] 1 > Good",
-            "TaggedFixture > parameterized(int, Calc) > [1] 1 > Buggy"), Set.copyOf(run.leaves()));
+        assertThat(run.violations).isEmpty();
+        assertThat(run.leaves()).containsExactlyInAnyOrder("TaggedFixture > fast(Calc) > Good",
+            "TaggedFixture > fast(Calc) > Buggy",
+            "TaggedFixture > parameterized(int, Calc) > [1] x = 1 > Good",
+            "TaggedFixture > parameterized(int, Calc) > [1] x = 1 > Buggy");
     }
 
     /** The class name and package name filters apply to the classes found in a package, as in Jupiter. */
     @Test
     void packageNameFilter() {
-        assertTrue(Run.of(selectPackage("examples")).leaves().contains("MulTest > mulFourByFive(Calc) > Buggy"));
+        assertThat(Run.of(selectPackage("examples")).leaves()).contains("MulTest > mulFourByFive(Calc) > Buggy");
         Run filtered = Run.of(request -> request.selectors(selectPackage("examples"))
                 .filters(excludePackageNames("examples")));
-        assertEquals(List.of(), filtered.leaves());
+        assertThat(filtered.leaves()).isEmpty();
     }
 
     /** A UniqueId Elara cannot resolve (here of a renamed method) is a discovery error, as in Jupiter. */
     @Test
     void unknownUniqueId() {
         String renamed = "[engine:elara]/[class:examples.MulTest]/[method:renamed(examples.Calc)]";
-        JUnitException error = assertThrows(JUnitException.class, () -> Run.of(selectUniqueId(renamed)));
-        assertTrue(error.getMessage().contains("could not be resolved"), error.getMessage());
+        assertThatThrownBy(() -> Run.of(selectUniqueId(renamed)))
+                .isInstanceOf(JUnitException.class)
+                .hasMessageContaining("could not be resolved");
     }
 
     @Test
@@ -71,9 +71,9 @@ class PlatformContractTest {
                 method + "/[implementation:GOOD]",
                 method + "/[argument-set:#01]",
                 method + "/[argument-set:1]")) {
-            JUnitException error = assertThrows(JUnitException.class, () -> Run.of(selectUniqueId(malformed)),
-                malformed);
-            assertTrue(error.getMessage().contains("could not be resolved"), error.getMessage());
+            assertThatThrownBy(() -> Run.of(selectUniqueId(malformed))).as(malformed)
+                    .isInstanceOf(JUnitException.class)
+                    .hasMessageContaining("could not be resolved");
         }
     }
 
@@ -81,17 +81,17 @@ class PlatformContractTest {
     @Test
     void cancellation() {
         Run run = Run.cancelledAfterFirstTest(selectClass("examples.MulTest"));
-        assertEquals(List.of(), run.violations);
-        assertEquals(List.of("MulTest > mul(int, int, int, Calc) > [1] 2, 3, 6 > Good"), run.leaves());
+        assertThat(run.violations).isEmpty();
+        assertThat(run.leaves()).containsExactly("MulTest > mul(int, int, int, Calc) > [1] 2, 3, 6 > Good");
     }
 
     /** A class that cannot run fails alone, with the reason; the other classes run. */
     @Test
     void invalidClassFailsAlone() {
         Run run = Run.of(selectClass(FinalFixture.class), selectClass("examples.MulTest"));
-        assertEquals(List.of(), run.violations);
-        assertEquals("FinalFixture ✘ @ComparisonTest fixtures.FinalFixture: the class must not be final: Elara"
-                + " runs it through a generated subclass\n", run.tree(FinalFixture.class.getName()));
-        assertEquals(6, run.leaves().stream().filter(leaf -> leaf.startsWith("MulTest > ")).count());
+        assertThat(run.violations).isEmpty();
+        assertThat(run.tree(FinalFixture.class.getName())).isEqualTo("FinalFixture ✘ @ComparisonTest"
+                + " fixtures.FinalFixture: the class must not be final: Elara runs it through a generated subclass\n");
+        assertThat(run.leaves()).filteredOn(leaf -> leaf.startsWith("MulTest > ")).hasSize(6);
     }
 }

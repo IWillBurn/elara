@@ -32,7 +32,7 @@
     <Match>
         <!--Condition methods named in @EnabledIf / @DisabledIf: Jupiter invokes them reflectively. They stay
             private on purpose, the fixture checks that the generated carrier class can reach them.-->
-        <Class name="~verification\.AnnotationCompatibilityTest\$.*"/>
+        <Class name="~verification\.(AnnotationCompatibilityTest|AnnotationTranslationTest|UnsupportedMemberTest)\$.*"/>
         <Bug pattern="UPM_UNCALLED_PRIVATE_METHOD"/>
     </Match>
 </FindBugsFilter>

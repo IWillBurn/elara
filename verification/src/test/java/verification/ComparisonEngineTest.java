@@ -15,9 +15,7 @@
  */
 package verification;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectMethod;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectUniqueId;
@@ -69,14 +67,14 @@ class ComparisonEngineTest {
     @AfterEach
     void listenerContract() {
         if (run != null) {
-            assertEquals(List.of(), run.violations, "parent started before / finished after its children");
+            assertThat(run.violations).as("parent started before / finished after its children").isEmpty();
         }
     }
 
     @Test
     void mulTestTree() {
         run = Run.of(selectClass("examples.MulTest"));
-        assertEquals("""
+        assertThat(run.tree("examples.MulTest")).isEqualTo("""
                 MulTest ✔
                   mul(int, int, int, Calc) ✔
                     [1] 2, 3, 6 ✔
@@ -88,39 +86,41 @@ class ComparisonEngineTest {
                   mulFourByFive(Calc) ✔
                     Good ✔
                     Buggy ✘ expected: <20> but was: <21>
-                """, run.tree("examples.MulTest"));
+                """);
         // one CI row per leaf (Surefire uses the legacy reporting name)
-        assertEquals(Set.of("mul(int, int, int, Calc)[1][GOOD]", "mul(int, int, int, Calc)[1][BUGGY]",
-            "mul(int, int, int, Calc)[2][GOOD]", "mul(int, int, int, Calc)[2][BUGGY]", "mulFourByFive(Calc)[GOOD]",
-            "mulFourByFive(Calc)[BUGGY]"), Set.copyOf(run.all().stream().filter(TestIdentifier::isTest)
-                    .map(TestIdentifier::getLegacyReportingName).toList()));
+        assertThat(run.all()).filteredOn(TestIdentifier::isTest).extracting(TestIdentifier::getLegacyReportingName)
+                .containsExactlyInAnyOrder("mul(int, int, int, Calc)[1][GOOD]", "mul(int, int, int, Calc)[1][BUGGY]",
+                    "mul(int, int, int, Calc)[2][GOOD]", "mul(int, int, int, Calc)[2][BUGGY]",
+                    "mulFourByFive(Calc)[GOOD]", "mulFourByFive(Calc)[BUGGY]");
     }
 
     @Test
     void lifecycle() {
         run = Run.of(selectClass("examples.LifecycleTest"));
         String all = run.allOutput();
-        assertEquals(1, all.split("@BeforeAll", -1).length - 1, "@BeforeAll once for all implementations");
-        assertEquals(6, all.split("@BeforeEach", -1).length - 1, "@BeforeEach once per leaf");
+        assertThat(all.lines()).filteredOn(line -> line.startsWith("@BeforeAll"))
+                .as("@BeforeAll once for all implementations").hasSize(1);
+        assertThat(all.lines()).filteredOn(line -> line.startsWith("@BeforeEach"))
+                .as("@BeforeEach once per leaf").hasSize(6);
         Set<String> instances = new HashSet<>();
         for (TestIdentifier leaf : run.all().stream().filter(TestIdentifier::isTest).toList()) {
             List<String> lines = run.output(leaf).lines().toList(); // @BeforeEach, test, @AfterEach of THIS leaf
-            assertEquals(3, lines.size(), run.path(leaf) + " printed " + lines);
-            assertTrue(lines.get(0).matches("@BeforeEach {2}instance #\\d+, " + leaf.getDisplayName()), lines.get(0));
-            assertEquals(lines.get(0).replaceAll(".*(#\\d+).*", "@AfterEach   instance $1"), lines.get(2));
+            assertThat(lines).as(run.path(leaf)).hasSize(3);
+            assertThat(lines.get(0)).matches("@BeforeEach {2}instance #\\d+, " + leaf.getDisplayName());
+            assertThat(lines.get(2)).isEqualTo(lines.get(0).replaceAll(".*(#\\d+).*", "@AfterEach   instance $1"));
             instances.add(lines.get(0));
         }
-        assertEquals(6, instances.size(), "a new test instance per leaf");
+        assertThat(instances).as("a new test instance per leaf").hasSize(6);
     }
 
     /** IDE gutter icon of a method: MethodSelector. */
     @Test
     void runOneMethod() {
         run = Run.of(selectMethod("examples.MulTest#mul(int, int, int, examples.Calc)"));
-        assertEquals(List.of("MulTest > mul(int, int, int, Calc) > [1] 2, 3, 6 > Good",
+        assertThat(run.leaves()).containsExactly("MulTest > mul(int, int, int, Calc) > [1] 2, 3, 6 > Good",
             "MulTest > mul(int, int, int, Calc) > [1] 2, 3, 6 > Buggy",
             "MulTest > mul(int, int, int, Calc) > [2] 4, 5, 20 > Good",
-            "MulTest > mul(int, int, int, Calc) > [2] 4, 5, 20 > Buggy"), run.leaves());
+            "MulTest > mul(int, int, int, Calc) > [2] 4, 5, 20 > Buggy");
     }
 
     /** IntelliJ's "Rerun Failed Tests": the UniqueIds of the failed leaves. */
@@ -129,10 +129,11 @@ class ComparisonEngineTest {
         String failedSet = MUL_METHOD + "/[argument-set:#2]/[implementation:BUGGY]";
         String failedTest = MUL + "/[method:mulFourByFive(examples.Calc)]/[implementation:BUGGY]";
         run = Run.of(selectUniqueId(failedSet), selectUniqueId(failedTest));
-        assertEquals(List.of("MulTest > mul(int, int, int, Calc) > [2] 4, 5, 20 > Buggy",
-            "MulTest > mulFourByFive(Calc) > Buggy"), run.leaves());
-        assertEquals(Set.of(UniqueId.parse(failedSet), UniqueId.parse(failedTest)), Set.copyOf(run.all().stream()
-                .filter(TestIdentifier::isTest).map(TestIdentifier::getUniqueIdObject).toList()), "same ids as before");
+        assertThat(run.leaves()).containsExactly("MulTest > mul(int, int, int, Calc) > [2] 4, 5, 20 > Buggy",
+            "MulTest > mulFourByFive(Calc) > Buggy");
+        assertThat(run.all()).filteredOn(TestIdentifier::isTest).extracting(TestIdentifier::getUniqueIdObject)
+                .as("same ids as before")
+                .containsExactlyInAnyOrder(UniqueId.parse(failedSet), UniqueId.parse(failedTest));
     }
 
     @Test
@@ -143,13 +144,13 @@ class ComparisonEngineTest {
             selectUniqueId(method + "/[argument-set:#2]/[implementation:BUGGY]"),
             selectUniqueId(method + "/[argument-set:#3]/[implementation:GOOD]"));
 
-        assertEquals(List.of("RerunFixture > calc(int, Calc) > [1] 1 > Good",
-            "RerunFixture > calc(int, Calc) > [2] 2 > Buggy", "RerunFixture > calc(int, Calc) > [3] 3 > Good"),
-            run.leaves());
-        assertEquals(List.of("beforeAll", "source", "new Good", "before Good", "1 Good", "after Good",
-            "new Buggy", "before Buggy", "2 Buggy", "after Buggy",
-            "new Good", "before Good", "3 Good", "after Good", "afterAll"), RerunFixture.EVENTS);
-        assertTrue(run.tree(RerunFixture.class.getName()).contains("Buggy ✘ intentional failure"));
+        assertThat(run.leaves()).containsExactly("RerunFixture > calc(int, Calc) > [1] value = 1 > Good",
+            "RerunFixture > calc(int, Calc) > [2] value = 2 > Buggy",
+            "RerunFixture > calc(int, Calc) > [3] value = 3 > Good");
+        assertThat(RerunFixture.EVENTS).containsExactly("beforeAll", "source", "new Good", "before Good", "1 Good",
+            "after Good", "new Buggy", "before Buggy", "2 Buggy", "after Buggy",
+            "new Good", "before Good", "3 Good", "after Good", "afterAll");
+        assertThat(run.tree(RerunFixture.class.getName())).contains("Buggy ✘ intentional failure");
     }
 
     @Test
@@ -159,9 +160,10 @@ class ComparisonEngineTest {
                 + "/[class-invocation:#2]/[method:calc(int, examples.Calc)]/[argument-set:#1]/[implementation:GOOD]";
         run = Run.of(selectUniqueId(leaf));
 
-        assertEquals(List.of("TemplateFixture > [2] value = 8 > calc(int, Calc) > [1] 1 > Good"), run.leaves());
-        assertEquals(List.of("beforeAll", "beforeInvocation 8", "source", "new Good", "before Good", "1 Good",
-            "after Good", "afterInvocation 8", "afterAll"), RerunFixture.EVENTS);
+        assertThat(run.leaves())
+                .containsExactly("TemplateFixture > [2] value = 8 > calc(int, Calc) > [1] value = 1 > Good");
+        assertThat(RerunFixture.EVENTS).containsExactly("beforeAll", "beforeInvocation 8", "source", "new Good",
+            "before Good", "1 Good", "after Good", "afterInvocation 8", "afterAll");
     }
 
     @Test
@@ -171,9 +173,9 @@ class ComparisonEngineTest {
                 + "/[class-invocation:#2]/[method:plain(examples.Calc)]/[implementation:GOOD]";
         run = Run.of(selectUniqueId(leaf));
 
-        assertEquals(List.of("TemplateFixture > [2] value = 8 > plain(Calc) > Good"), run.leaves());
-        assertEquals(List.of("beforeAll", "beforeInvocation 8", "new Good", "before Good", "plain Good",
-            "after Good", "afterInvocation 8", "afterAll"), RerunFixture.EVENTS);
+        assertThat(run.leaves()).containsExactly("TemplateFixture > [2] value = 8 > plain(Calc) > Good");
+        assertThat(RerunFixture.EVENTS).containsExactly("beforeAll", "beforeInvocation 8", "new Good", "before Good",
+            "plain Good", "after Good", "afterInvocation 8", "afterAll");
     }
 
     @Test
@@ -184,9 +186,10 @@ class ComparisonEngineTest {
         run = Run.of(selectUniqueId(classId + method + "/[argument-set:#1]/[implementation:GOOD]"),
             selectUniqueId(classId + "/[class-invocation:#2]" + method + "/[argument-set:#3]/[implementation:GOOD]"));
 
-        assertEquals(List.of("TemplateFixture > [1] value = 7 > calc(int, Calc) > [1] 1 > Good",
-            "TemplateFixture > [2] value = 8 > calc(int, Calc) > [1] 1 > Good",
-            "TemplateFixture > [2] value = 8 > calc(int, Calc) > [3] 3 > Good"), run.leaves());
+        assertThat(run.leaves()).containsExactly(
+            "TemplateFixture > [1] value = 7 > calc(int, Calc) > [1] value = 1 > Good",
+            "TemplateFixture > [2] value = 8 > calc(int, Calc) > [1] value = 1 > Good",
+            "TemplateFixture > [2] value = 8 > calc(int, Calc) > [3] value = 3 > Good");
     }
 
     private static String classId(Class<?> type) {
@@ -218,19 +221,19 @@ class ComparisonEngineTest {
 
         @BeforeEach
         void before(Calc subject) {
-            assertSame(implementation, subject);
+            assertThat(subject).isSameAs(implementation);
             EVENTS.add("before " + subject.getClass().getSimpleName());
         }
 
         @AfterEach
         void after(Calc subject) {
-            assertSame(implementation, subject);
+            assertThat(subject).isSameAs(implementation);
             EVENTS.add("after " + subject.getClass().getSimpleName());
         }
 
         @Test
         void plain(Calc subject) {
-            assertSame(implementation, subject);
+            assertThat(subject).isSameAs(implementation);
             EVENTS.add("plain " + subject.getClass().getSimpleName());
         }
 
@@ -243,7 +246,7 @@ class ComparisonEngineTest {
         @ComparisonArguments(1)
         @MethodSource("values")
         void calc(int value, Calc subject) {
-            assertSame(implementation, subject);
+            assertThat(subject).isSameAs(implementation);
             EVENTS.add(value + " " + subject.getClass().getSimpleName());
             if (subject instanceof Calc.Buggy) {
                 throw new AssertionError("intentional failure");
@@ -282,10 +285,10 @@ class ComparisonEngineTest {
         run = Run.of(selectClass(LeafAnnotations.class));
 
         String tree = run.tree(LeafAnnotations.class.getName());
-        assertEquals(1, LeafAnnotations.SOURCE_CALLS.get(), tree);
-        assertEquals(7, run.leaves().size(), tree);
-        assertEquals(7, tree.lines().filter(line -> line.matches(".*(?:Good|Buggy) ✔")).count(), tree);
-        assertTrue(tree.contains("Buggy ↷ Buggy excluded"), tree);
+        assertThat(LeafAnnotations.SOURCE_CALLS).as(tree).hasValue(1);
+        assertThat(run.leaves()).as(tree).hasSize(7);
+        assertThat(tree.lines()).filteredOn(line -> line.matches(".*(?:Good|Buggy) ✔")).hasSize(7);
+        assertThat(tree).contains("Buggy ↷ Buggy excluded");
     }
 
     @ComparisonTest(source = CalcSource.class)
@@ -304,7 +307,7 @@ class ComparisonEngineTest {
         @Timeout(5)
         @ExtendWith(LeafExtension.class)
         void plain(Calc calc, String leaf) {
-            assertEquals(calc.getClass().getSimpleName(), leaf);
+            assertThat(leaf).isEqualTo(calc.getClass().getSimpleName());
         }
 
         @ParameterizedTest
@@ -313,14 +316,14 @@ class ComparisonEngineTest {
         @Timeout(5)
         @ExtendWith(LeafExtension.class)
         void parameterized(int value, Calc calc, String leaf) {
-            assertEquals(calc.getClass().getSimpleName(), leaf);
-            assertTrue(value >= 2);
+            assertThat(leaf).isEqualTo(calc.getClass().getSimpleName());
+            assertThat(value).isGreaterThanOrEqualTo(2);
         }
 
         @Test
         @DisabledIf(value = "isBuggy", disabledReason = "Buggy excluded")
         void conditional(Calc calc) {
-            assertEquals(Calc.Good.class, calc.getClass());
+            assertThat(calc).isExactlyInstanceOf(Calc.Good.class);
         }
 
         static boolean isBuggy(ExtensionContext context) {
@@ -343,7 +346,7 @@ class ComparisonEngineTest {
 
         @Override
         public Object resolveParameter(ParameterContext parameter, ExtensionContext context) {
-            assertTrue(context.getRequiredTestMethod().isAnnotationPresent(Timeout.class));
+            assertThat(context.getRequiredTestMethod().isAnnotationPresent(Timeout.class)).isTrue();
             return context.getDisplayName();
         }
     }
@@ -351,10 +354,11 @@ class ComparisonEngineTest {
     @Test
     void parameterizedMethodWithTypeVariable() {
         run = Run.of(selectClass(GenericArgument.class));
-        assertEquals(List.of("GenericArgument > generic(CharSequence, Calc) > [1] \"hello\" > Good",
-            "GenericArgument > generic(CharSequence, Calc) > [1] \"hello\" > Buggy"), run.leaves());
-        String tree = run.tree(GenericArgument.class.getName());
-        assertTrue(tree.contains("Good ✔") && tree.contains("Buggy ✔"), tree);
+        // the fixtures are compiled with -parameters, so Jupiter names the argument
+        assertThat(run.leaves()).containsExactly(
+            "GenericArgument > generic(CharSequence, Calc) > [1] arg = \"hello\" > Good",
+            "GenericArgument > generic(CharSequence, Calc) > [1] arg = \"hello\" > Buggy");
+        assertThat(run.tree(GenericArgument.class.getName())).contains("Good ✔", "Buggy ✔");
     }
 
     @ComparisonTest(source = CalcSource.class)
@@ -366,31 +370,31 @@ class ComparisonEngineTest {
         @ComparisonArguments(1)
         @ValueSource(strings = "hello")
         <T extends CharSequence> void generic(T arg, Calc implementation) {
-            assertEquals("hello", arg);
+            assertThat(arg).isEqualTo("hello");
         }
     }
 
     @Test
     void rerunArgumentSet() {
         run = Run.of(selectUniqueId(MUL_METHOD + "/[argument-set:#2]"));
-        assertEquals(List.of("MulTest > mul(int, int, int, Calc) > [2] 4, 5, 20 > Good",
-            "MulTest > mul(int, int, int, Calc) > [2] 4, 5, 20 > Buggy"), run.leaves());
+        assertThat(run.leaves()).containsExactly("MulTest > mul(int, int, int, Calc) > [2] 4, 5, 20 > Good",
+            "MulTest > mul(int, int, int, Calc) > [2] 4, 5, 20 > Buggy");
     }
 
     @Test
     void outerJupiterDoesNotRunComparisonClassesAgain() {
         run = Run.of(selectClass("examples.MulTest"), selectClass("examples.PlainLifecycleTest"));
         TestIdentifier jupiter = run.plan().getTestIdentifier(UniqueId.forEngine("junit-jupiter"));
-        assertEquals(List.of("PlainLifecycleTest"),
-            run.plan().getChildren(jupiter).stream().map(TestIdentifier::getDisplayName).toList());
-        assertEquals(6, run.leaves().stream().filter(p -> p.startsWith("MulTest > ")).count());
-        assertEquals(3, run.leaves().stream().filter(p -> p.startsWith("PlainLifecycleTest > ")).count());
+        assertThat(run.plan().getChildren(jupiter)).extracting(TestIdentifier::getDisplayName)
+                .containsExactly("PlainLifecycleTest");
+        assertThat(run.leaves()).filteredOn(path -> path.startsWith("MulTest > ")).hasSize(6);
+        assertThat(run.leaves()).filteredOn(path -> path.startsWith("PlainLifecycleTest > ")).hasSize(3);
     }
 
     /** The nested Jupiter run must not run the plain classes of the same request a second time. */
     @Test
     void plainClassesRunOnce() {
         run = Run.of(selectClass("examples.MulTest"), selectClass("examples.PlainLifecycleTest"));
-        assertEquals(3, run.allOutput().split("@BeforeEach", -1).length - 1, run.allOutput());
+        assertThat(run.allOutput().lines()).filteredOn(line -> line.startsWith("@BeforeEach")).hasSize(3);
     }
 }

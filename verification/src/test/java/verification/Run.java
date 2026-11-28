@@ -30,6 +30,7 @@ import org.junit.platform.engine.CancellationToken;
 import org.junit.platform.engine.DiscoverySelector;
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.UniqueId;
+import org.junit.platform.engine.reporting.FileEntry;
 import org.junit.platform.engine.reporting.ReportEntry;
 import org.junit.platform.engine.support.descriptor.ClassSource;
 import org.junit.platform.launcher.Launcher;
@@ -51,6 +52,8 @@ final class Run implements TestExecutionListener {
     private final Map<UniqueId, TestExecutionResult> results = new HashMap<>();
     private final Map<UniqueId, String> skipped = new HashMap<>();
     private final Map<UniqueId, String> output = new HashMap<>();
+    private final Map<UniqueId, List<Map<String, String>>> entries = new HashMap<>();
+    private final Map<UniqueId, List<FileEntry>> files = new HashMap<>();
     private final Set<UniqueId> started = new HashSet<>();
     private final CancellationToken cancellation = CancellationToken.create();
     private boolean cancelAfterFirstTest;
@@ -117,7 +120,14 @@ final class Run implements TestExecutionListener {
         String out = entry.getKeyValuePairs().get("stdout");
         if (out != null) {
             output.merge(id.getUniqueIdObject(), out, String::concat);
+        } else {
+            entries.computeIfAbsent(id.getUniqueIdObject(), key -> new ArrayList<>()).add(entry.getKeyValuePairs());
         }
+    }
+
+    @Override
+    public void fileEntryPublished(TestIdentifier id, FileEntry file) {
+        files.computeIfAbsent(id.getUniqueIdObject(), key -> new ArrayList<>()).add(file);
     }
 
     private boolean done(UniqueId id) {
@@ -169,6 +179,22 @@ final class Run implements TestExecutionListener {
 
     String output(TestIdentifier id) {
         return output.getOrDefault(id.getUniqueIdObject(), "");
+    }
+
+    /** The report entries a test published on the node (the captured output is not among them). */
+    List<Map<String, String>> entries(TestIdentifier id) {
+        return entries.getOrDefault(id.getUniqueIdObject(), List.of());
+    }
+
+    List<FileEntry> files(TestIdentifier id) {
+        return files.getOrDefault(id.getUniqueIdObject(), List.of());
+    }
+
+    /** The node with this path ("Class > method > ..."). */
+    TestIdentifier node(String path) {
+        return all().stream().filter(id -> path(id).equals(path)).findFirst()
+                .orElseThrow(() -> new AssertionError("no node " + path + " among " + all().stream().map(this::path)
+                        .toList()));
     }
 
     String allOutput() {

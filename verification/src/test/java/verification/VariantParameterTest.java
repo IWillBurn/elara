@@ -15,10 +15,7 @@
  */
 package verification;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 
 import java.util.List;
@@ -48,10 +45,9 @@ class VariantParameterTest {
     void injectsTheVariantAsEnumInterfaceOrOwnInterface() {
         Run run = Run.of(selectClass(Receives.class));
         String tree = run.tree(Receives.class.getName());
-        assertEquals(10, run.leaves().size(), tree);
-        assertFalse(tree.contains("✘"), tree);
-        assertFalse(tree.contains("↷"), tree);
-        assertEquals(List.of(), run.violations);
+        assertThat(run.leaves()).as(tree).hasSize(10);
+        assertThat(tree).doesNotContain("✘", "↷");
+        assertThat(run.violations).isEmpty();
     }
 
     /** An interface of the project between the enum and {@link Variant}. */
@@ -70,40 +66,40 @@ class VariantParameterTest {
 
         @BeforeEach
         void before(Backend backend, TestInfo info) {
-            assertSame(constructed, backend);
-            assertEquals(backend.testName(), info.getDisplayName());
+            assertThat(backend).isSameAs(constructed);
+            assertThat(info.getDisplayName()).isEqualTo(backend.testName());
         }
 
         @Test
         void asEnum(Backend backend, TestInfo info) {
-            assertSame(constructed, backend);
-            assertEquals(backend.testName(), info.getDisplayName());
+            assertThat(backend).isSameAs(constructed);
+            assertThat(info.getDisplayName()).isEqualTo(backend.testName());
         }
 
         @Test
         void asVariant(Variant variant, TestInfo info) {
-            assertSame(constructed, variant);
-            assertEquals(variant.testName(), info.getDisplayName());
+            assertThat(variant).isSameAs(constructed);
+            assertThat(info.getDisplayName()).isEqualTo(variant.testName());
         }
 
         @Test
         void asOwnInterface(Named named, TestInfo info) {
-            assertSame(constructed, named);
-            assertEquals(named.label(), info.getDisplayName());
+            assertThat(named).isSameAs(constructed);
+            assertThat(info.getDisplayName()).isEqualTo(named.label());
         }
 
         @ParameterizedTest
         @ValueSource(ints = {1, 2})
         @ComparisonArguments(1)
         void afterArguments(int input, Variant variant, Backend backend, Calc calc) {
-            assertTrue(input > 0);
-            assertSame(backend, variant);
-            assertEquals(backend == Backend.BUGGY ? 21 : 20, calc.mul(4, 5));
+            assertThat(input).isPositive();
+            assertThat(variant).isSameAs(backend);
+            assertThat(calc.mul(4, 5)).isEqualTo(backend == Backend.BUGGY ? 21 : 20);
         }
 
         @AfterEach
         void after(Variant variant) {
-            assertSame(constructed, variant);
+            assertThat(variant).isSameAs(constructed);
         }
     }
 

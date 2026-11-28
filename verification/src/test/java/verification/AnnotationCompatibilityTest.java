@@ -15,10 +15,7 @@
  */
 package verification;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 
 import java.lang.annotation.ElementType;
@@ -59,7 +56,7 @@ class AnnotationCompatibilityTest {
         Run run = Run.of(selectClass(ComposedTestFixture.class));
 
         assertPassed(run, ComposedTestFixture.class, 2);
-        assertEquals(List.of("Good", "Buggy"), ComposedTestFixture.EVENTS);
+        assertThat(ComposedTestFixture.EVENTS).containsExactly("Good", "Buggy");
     }
 
     @Test
@@ -68,7 +65,7 @@ class AnnotationCompatibilityTest {
         Run run = Run.of(selectClass(FactoryFixture.class));
 
         assertPassed(run, FactoryFixture.class, 2);
-        assertEquals(List.of("source", "before Good", "before Buggy"), FactoryFixture.EVENTS);
+        assertThat(FactoryFixture.EVENTS).containsExactly("source", "before Good", "before Buggy");
     }
 
     @Test
@@ -90,9 +87,8 @@ class AnnotationCompatibilityTest {
         Run run = Run.of(selectClass(ConditionFixture.class));
 
         assertPassed(run, ConditionFixture.class, 2);
-        String tree = run.tree(ConditionFixture.class.getName());
-        assertTrue(tree.contains("Buggy ↷ instance enabled check"), tree);
-        assertTrue(tree.contains("Buggy ↷ instance disabled check"), tree);
+        assertThat(run.tree(ConditionFixture.class.getName()))
+                .contains("Buggy ↷ instance enabled check", "Buggy ↷ instance disabled check");
     }
 
     @Test
@@ -100,9 +96,9 @@ class AnnotationCompatibilityTest {
         Run run = Run.of(selectClass(InvalidConditionFixture.class));
 
         String tree = run.tree(InvalidConditionFixture.class.getName());
-        assertEquals(2, run.leaves().size(), tree);
-        assertEquals(2, tree.lines().filter(line -> line.contains("must return a boolean")).count(), tree);
-        assertEquals(List.of(), run.violations);
+        assertThat(run.leaves()).as(tree).hasSize(2);
+        assertThat(tree.lines()).filteredOn(line -> line.contains("must return a boolean")).hasSize(2);
+        assertThat(run.violations).isEmpty();
     }
 
     @Test
@@ -110,18 +106,16 @@ class AnnotationCompatibilityTest {
         Run run = Run.of(selectClass(DisabledFixture.class));
 
         String tree = run.tree(DisabledFixture.class.getName());
-        assertEquals(List.of(), run.leaves(), tree);
-        assertTrue(tree.contains("Good ↷ skipped leaf"), tree);
-        assertTrue(tree.contains("Buggy ↷ skipped leaf"), tree);
-        assertTrue(tree.contains("✘ failed source"), tree);
-        assertEquals(List.of(), run.violations);
+        assertThat(run.leaves()).as(tree).isEmpty();
+        assertThat(tree).contains("Good ↷ skipped leaf", "Buggy ↷ skipped leaf", "✘ failed source");
+        assertThat(run.violations).isEmpty();
     }
 
-    private static void assertPassed(Run run, Class<?> fixture, long expectedLeaves) {
+    private static void assertPassed(Run run, Class<?> fixture, int expectedLeaves) {
         String tree = run.tree(fixture.getName());
-        assertEquals(expectedLeaves, run.leaves().size(), tree);
-        assertEquals(expectedLeaves, tree.lines().filter(line -> line.matches(".*(?:Good|Buggy) ✔")).count(), tree);
-        assertEquals(List.of(), run.violations);
+        assertThat(run.leaves()).as(tree).hasSize(expectedLeaves);
+        assertThat(tree.lines()).filteredOn(line -> line.matches(".*(?:Good|Buggy) ✔")).hasSize(expectedLeaves);
+        assertThat(run.violations).isEmpty();
     }
 
     @Retention(RetentionPolicy.RUNTIME)
@@ -140,7 +134,7 @@ class AnnotationCompatibilityTest {
 
         @ComposedTest
         void compare(Object input, Calc implementation) {
-            assertEquals("input", input);
+            assertThat(input).isEqualTo("input");
         }
     }
 
@@ -149,7 +143,7 @@ class AnnotationCompatibilityTest {
 
         @Override
         public void beforeEach(ExtensionContext context) {
-            assertTrue(context.getRequiredTestMethod().isAnnotationPresent(ComposedTest.class));
+            assertThat(context.getRequiredTestMethod().isAnnotationPresent(ComposedTest.class)).isTrue();
             ComposedTestFixture.EVENTS.add(context.getDisplayName());
         }
 
@@ -187,7 +181,7 @@ class AnnotationCompatibilityTest {
         @ComposedParameterizedTest
         @ComparisonArguments(1)
         void compare(Object input, Calc implementation) {
-            assertEquals("source input", input);
+            assertThat(input).isEqualTo("source input");
         }
     }
 
@@ -202,7 +196,7 @@ class AnnotationCompatibilityTest {
 
         @Override
         public Object resolveParameter(ParameterContext parameter, ExtensionContext context) {
-            assertEquals(FactoryFixture.class, context.getRequiredTestClass());
+            assertThat(context.getRequiredTestClass()).isEqualTo(FactoryFixture.class);
             return "source input";
         }
 
@@ -227,13 +221,13 @@ class AnnotationCompatibilityTest {
         private final Calc implementation;
 
         ClassArgumentsFixture(Object input, Calc implementation) {
-            assertEquals("class input", input);
+            assertThat(input).isEqualTo("class input");
             this.implementation = implementation;
         }
 
         @Test
         void compare(Calc subject) {
-            assertSame(implementation, subject);
+            assertThat(subject).isSameAs(implementation);
         }
     }
 
@@ -265,14 +259,14 @@ class AnnotationCompatibilityTest {
         @ComparisonArguments(1)
         @LocalSource
         void compare(String input, Calc implementation) {
-            assertEquals("local", input);
+            assertThat(input).isEqualTo("local");
         }
 
         @ParameterizedTest
         @ComparisonArguments(1)
         @LocalFieldSource
         void compareField(String input, Calc implementation) {
-            assertEquals("field", input);
+            assertThat(input).isEqualTo("field");
         }
     }
 
@@ -332,13 +326,13 @@ class AnnotationCompatibilityTest {
         @Test
         @EnabledIf(value = "good", disabledReason = "instance enabled check")
         void enabled(Calc subject) {
-            assertInstanceOf(Calc.Good.class, subject);
+            assertThat(subject).isInstanceOf(Calc.Good.class);
         }
 
         @Test
         @DisabledIf(value = "buggy", disabledReason = "instance disabled check")
         void disabled(Calc subject) {
-            assertInstanceOf(Calc.Good.class, subject);
+            assertThat(subject).isInstanceOf(Calc.Good.class);
         }
 
         private boolean good(ExtensionContext context) {

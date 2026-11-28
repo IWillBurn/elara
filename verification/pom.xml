@@ -13,10 +13,12 @@
     <name>Elara (automated verification of the examples)</name>
 
     <dependencies>
+        <!-- provided, not test: jacoco:report-aggregate reports only the classes of compile, runtime and provided
+            dependencies (it reads the execution data of test ones, but does not show them) -->
         <dependency>
             <groupId>org.atpfivt.elara</groupId>
             <artifactId>elara</artifactId>
-            <scope>test</scope>
+            <scope>provided</scope>
         </dependency>
         <!-- the example classes (examples/target/test-classes in a reactor build) -->
         <dependency>
@@ -35,10 +37,24 @@
             <artifactId>junit-platform-launcher</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <plugin>
+                <!-- The fixtures keep their parameter names (javac -parameters), unlike the examples: the generated
+                    classes must work with and without them -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <parameters>true</parameters>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
@@ -48,6 +64,31 @@
                         <exclude>fixtures/**</exclude>
                     </excludes>
                 </configuration>
+            </plugin>
+            <plugin>
+                <!-- Coverage of the engine: the agent records what the verification tests execute of the elara jar,
+                    report-aggregate reports it against the classes and sources of the engine module -->
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report-engine-coverage</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report-aggregate</goal>
+                        </goals>
+                        <configuration>
+                            <title>Elara engine coverage (verification)</title>
+                            <outputDirectory>${project.reporting.outputDirectory}/jacoco</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

@@ -15,9 +15,7 @@
  */
 package verification;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
 
 import java.lang.annotation.ElementType;
@@ -29,6 +27,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.assertj.core.api.ListAssert;
 import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonContext;
 import org.atpfivt.elara.api.ComparisonSource;
@@ -47,6 +46,7 @@ import org.junit.jupiter.api.extension.support.TypeBasedParameterResolver;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.platform.launcher.TestIdentifier;
 
 @NullMarked
 class VariantSkipTest {
@@ -55,56 +55,58 @@ class VariantSkipTest {
     void skipsSourceVariantsOnEveryArgumentSetBeforeCreatingTheirArguments() {
         Run run = Run.of(selectClass(FromSource.class));
         String tree = run.tree(FromSource.class.getName());
-        assertEquals(3, run.leaves().size(), tree);
-        assertTrue(run.leaves().stream().allMatch(path -> path.endsWith(" > DIRECT")), tree);
-        assertFalse(run.all().stream().anyMatch(node -> node.getDisplayName().equals(Backend.UNAVAILABLE.testName())));
-        assertEquals(2, count(tree, "Via proxy ↷ the proxy rejects strings"), tree);
-        assertEquals(1, count(tree, "Via proxy ↷ skipped by @SkipOne"), tree);
-        assertTrue(tree.contains("Via proxy ↷ whole method disabled"), tree);
-        assertEquals(2, count(tree, "↷ disabled by the author despite an invalid skip"), tree);
-        assertFalse(tree.contains("✘"), tree);
-        assertEquals(List.of(), run.violations);
+        assertThat(run.leaves()).as(tree).hasSize(3).allSatisfy(path -> assertThat(path).endsWith(" > DIRECT"));
+        assertThat(run.all()).extracting(TestIdentifier::getDisplayName).doesNotContain(Backend.UNAVAILABLE.testName());
+        lines(tree, "Via proxy ↷ the proxy rejects strings").hasSize(2);
+        lines(tree, "Via proxy ↷ skipped by @SkipOne").hasSize(1);
+        assertThat(tree).contains("Via proxy ↷ whole method disabled");
+        lines(tree, "↷ disabled by the author despite an invalid skip").hasSize(2);
+        assertThat(tree).doesNotContain("✘");
+        assertThat(run.violations).isEmpty();
     }
 
     @Test
     void readsOneConstantAnArrayOrRepeatedAnnotations() {
         Run run = Run.of(selectClass(ValueShapes.class));
         String tree = run.tree(ValueShapes.class.getName());
-        assertEquals(Set.of("scalar(String) > DIRECT", "array(String) > DIRECT", "repeated(String) > DIRECT"),
-            methodLeaves(run), tree);
-        assertEquals(1, count(tree, "Via proxy ↷ skipped by @SkipOne"), tree);
-        assertEquals(1, count(tree, "Via proxy ↷ skipped by @SkipBackend"), tree);
-        assertEquals(1, count(tree, "Via proxy ↷ the proxy, by one of two annotations"), tree);
-        assertEquals(1, count(tree, "DIRECT ↷ every selected variant"), tree);
-        assertEquals(1, count(tree, "Via proxy ↷ every selected variant"), tree);
-        assertFalse(tree.contains("✘"), tree);
-        assertEquals(List.of(), run.violations);
+        assertThat(methodLeaves(run)).as(tree)
+                .containsExactlyInAnyOrder("scalar(String) > DIRECT", "array(String) > DIRECT",
+                    "repeated(String) > DIRECT");
+        lines(tree, "Via proxy ↷ skipped by @SkipOne").hasSize(1);
+        lines(tree, "Via proxy ↷ skipped by @SkipBackend").hasSize(1);
+        lines(tree, "Via proxy ↷ the proxy, by one of two annotations").hasSize(1);
+        lines(tree, "DIRECT ↷ every selected variant").hasSize(1);
+        lines(tree, "Via proxy ↷ every selected variant").hasSize(1);
+        assertThat(tree).doesNotContain("✘");
+        assertThat(run.violations).isEmpty();
     }
 
     @Test
     void skipsByNameWithTheGenericAnnotation() {
         Run run = Run.of(selectClass(Generic.class));
         String tree = run.tree(Generic.class.getName());
-        assertEquals(Set.of("plain(String) > DIRECT", "repeated(String) > DIRECT"), methodLeaves(run), tree);
-        assertEquals(1, count(tree, "Via proxy ↷ skipped by @Skip"), tree);
-        assertEquals(1, count(tree, "Via proxy ↷ the proxy, by name"), tree);
-        assertTrue(tree.contains("unknown(String) ↷ @Skip names NOPE but Backend has no such constant"), tree);
-        assertFalse(tree.contains("✘"), tree);
-        assertEquals(List.of(), run.violations);
+        assertThat(methodLeaves(run)).as(tree)
+                .containsExactlyInAnyOrder("plain(String) > DIRECT", "repeated(String) > DIRECT");
+        lines(tree, "Via proxy ↷ skipped by @Skip").hasSize(1);
+        lines(tree, "Via proxy ↷ the proxy, by name").hasSize(1);
+        assertThat(tree).contains("unknown(String) ↷ @Skip names NOPE but Backend has no such constant");
+        assertThat(tree).doesNotContain("✘");
+        assertThat(run.violations).isEmpty();
     }
 
     @Test
     void reportsSkipsOfAnotherEnumAsAnUnsupportedMethod() {
         Run run = Run.of(selectClass(ForeignSkip.class));
         String tree = run.tree(ForeignSkip.class.getName());
-        assertTrue(tree.contains("↷ @SkipOther skips Other.ONE but the comparison source supplies Backend variants"),
-            tree);
-        assertFalse(tree.contains("✘"), tree);
-        assertEquals(List.of(), run.violations);
+        assertThat(tree)
+                .contains("↷ @SkipOther skips Other.ONE but the comparison source supplies Backend variants")
+                .doesNotContain("✘");
+        assertThat(run.violations).isEmpty();
     }
 
-    private static long count(String tree, String line) {
-        return tree.lines().filter(text -> text.contains(line)).count();
+    /** The lines of the tree containing the text. */
+    private static ListAssert<String> lines(String tree, String text) {
+        return assertThat(tree.lines()).as(tree).filteredOn(line -> line.contains(text));
     }
 
     /** The executed leaves without the class prefix, in any order. */
@@ -120,8 +122,8 @@ class VariantSkipTest {
         @ComparisonArguments(1)
         @SkipBackend(value = {Backend.PROXY, Backend.UNAVAILABLE}, description = "the proxy rejects strings")
         void comparison(String input, String argument) {
-            assertTrue(List.of("first", "second").contains(input));
-            assertEquals("direct", argument);
+            assertThat(input).isIn("first", "second");
+            assertThat(argument).isEqualTo("direct");
         }
 
         @ParameterizedTest
@@ -129,8 +131,8 @@ class VariantSkipTest {
         @ComparisonArguments(1)
         @SkipOne(Backend.PROXY)
         void enumArgument(Backend input, Backend variant) {
-            assertEquals(Backend.PROXY, input);
-            assertEquals(Backend.DIRECT, variant);
+            assertThat(input).isEqualTo(Backend.PROXY);
+            assertThat(variant).isEqualTo(Backend.DIRECT);
         }
 
         @Test
@@ -155,20 +157,20 @@ class VariantSkipTest {
         @Test
         @SkipOne(Backend.PROXY)
         void scalar(String argument) {
-            assertEquals("direct", argument);
+            assertThat(argument).isEqualTo("direct");
         }
 
         @Test
         @SkipBackend({Backend.PROXY, Backend.UNAVAILABLE})
         void array(String argument) {
-            assertEquals("direct", argument);
+            assertThat(argument).isEqualTo("direct");
         }
 
         @Test
         @SkipBackend(value = Backend.PROXY, description = "the proxy, by one of two annotations")
         @SkipBackend(value = Backend.UNAVAILABLE, description = "unselected: never shown")
         void repeated(String argument) {
-            assertEquals("direct", argument);
+            assertThat(argument).isEqualTo("direct");
         }
 
         @Test
@@ -185,14 +187,14 @@ class VariantSkipTest {
         @Test
         @Skip("PROXY")
         void plain(String argument) {
-            assertEquals("direct", argument);
+            assertThat(argument).isEqualTo("direct");
         }
 
         @Test
         @Skip(value = "PROXY", description = "the proxy, by name")
         @Skip("UNAVAILABLE")
         void repeated(String argument) {
-            assertEquals("direct", argument);
+            assertThat(argument).isEqualTo("direct");
         }
 
         @Test
@@ -266,7 +268,7 @@ class VariantSkipTest {
     static class Source implements ComparisonSource<Backend>, BeforeEachCallback {
         @Override
         public void beforeEach(ExtensionContext context) {
-            assertEquals(Backend.DIRECT, ComparisonContext.variant(context).orElseThrow());
+            assertThat(ComparisonContext.variant(context)).hasValue(Backend.DIRECT);
         }
 
         @Override

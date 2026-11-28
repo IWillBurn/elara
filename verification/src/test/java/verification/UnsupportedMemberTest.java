@@ -29,7 +29,6 @@ import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.TestTemplate;
@@ -55,7 +54,6 @@ class UnsupportedMemberTest {
         assertThat(tree).contains(
             "both(Calc) ↷ both @Test and @ParameterizedTest",
             "factory() ↷ @TestFactory is not supported in a @ComparisonTest class",
-            "repeated(Calc) ↷ @RepeatedTest is not supported in a @ComparisonTest class",
             "template(Calc) ↷ @TestTemplate is not supported in a @ComparisonTest class",
             "staticTest() ↷ " + invalidShape,
             "privateTest(Calc) ↷ " + invalidShape,
@@ -109,11 +107,6 @@ class UnsupportedMemberTest {
 
         @TestFactory
         Stream<DynamicTest> factory() {
-            throw new AssertionError("an unsupported member was invoked");
-        }
-
-        @RepeatedTest(2)
-        void repeated(Calc calc) {
             throw new AssertionError("an unsupported member was invoked");
         }
 

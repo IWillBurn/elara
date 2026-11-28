@@ -348,7 +348,7 @@ Add Elara as a test dependency. Elara needs JUnit 6 and Java 17 or later. Use th
 
 <dependencies>
     <dependency>
-        <groupId>org.atpfivt.elara</groupId>
+        <groupId>org.atp-fivt</groupId>
         <artifactId>elara</artifactId>
         <version>{project-version}</version>
         <scope>test</scope>
@@ -440,6 +440,38 @@ void mul(int a, int b, int expected, Calc calc, TestInfo info) { /* ... */ }
 
 The argument source runs once per method for each invocation of the enclosing test class. Every implementation in an input row receives the same source arguments. Local `@MethodSource` methods and `@FieldSource` fields must be static. Method-level parameter resolver extensions can supply parameters to a `@MethodSource` factory.
 
+=== Repeated tests
+
+A `@RepeatedTest` method runs every repetition on every implementation. Each repetition is a container with one leaf per implementation, like an argument set of a parameterized test, so the implementations can be compared repetition by repetition. The `name` pattern, a `RepetitionInfo` parameter, and the `failureThreshold` work as in Jupiter. The failure threshold is counted per implementation: an implementation that keeps failing is skipped once it reaches the threshold, while the others go on. See {src}/examples/src/test/java/examples/RepeatTest.java[RepeatTest.java].
+
+[source,java]
+----
+@RepeatedTest(5)
+void mulFourByRepetition(RepetitionInfo repetition, Calc calc) {
+    int b = repetition.getCurrentRepetition();
+    assertEquals(4 * b, calc.mul(4, b));      // Buggy is wrong on 4 * 5: the fifth repetition
+}
+
+@RepeatedTest(value = 3, failureThreshold = 1, name = "attempt {currentRepetition}")
+void mulFourByFive(Calc calc) {
+    assertEquals(20, calc.mul(4, 5));         // Buggy fails attempt 1; its attempts 2 and 3 are skipped
+}
+----
+
+[subs="+macros"]
+----
+mulFourByFive(Calc) icon:check[role=green]
+├─ attempt 1 icon:check[role=green]
+│  ├─ Good icon:check[role=green]
+│  └─ Buggy icon:times[role=red] expected: <20> but was: <21>
+├─ attempt 2 icon:check[role=green]
+│  ├─ Good icon:check[role=green]
+│  └─ Buggy icon:ban[role=gray] Failure threshold [1] exceeded
+└─ attempt 3 icon:check[role=green]
+   ├─ Good icon:check[role=green]
+   └─ Buggy icon:ban[role=gray] Failure threshold [1] exceeded
+----
+
 === Skipping variants
 
 To skip a variant on one method, use the library's link:{api}/Skip.html[`@Skip`] with the constant's name, or declare a type-safe annotation for your enum once and mark it with link:{api}/SkipMarker.html[`@SkipMarker`]. Elara reads the annotation's `value()` and, by convention, an optional `description()`. See {src}/examples/src/test/java/examples/Skip.java[Skip.java] and {src}/examples/src/test/java/examples/SkipTest.java[SkipTest.java].
@@ -492,7 +524,7 @@ Elara calls the source's no-argument constructor and reads `variants()` during d
 A source is a Jupiter `Extension` and can implement callbacks:
 
 * `BeforeAllCallback` and `AfterAllCallback` for the comparison class;
-* the class-template invocation callbacks for each invocation of a parameterized class;
+* the class-template invocation callbacks for each invocation of a parameterized class, and for each repetition of a repeated test;
 * `BeforeEachCallback` and `AfterEachCallback` for individual tests.
 
 Use the Jupiter store to own closeable resources: register shared `AutoCloseable` resources in the store for Jupiter to close. link:{api}/ComparisonContext.html#classContext(org.junit.jupiter.api.extension.ExtensionContext)[`ComparisonContext.classContext(context)`] locates the owning class or class-template invocation from a test or its resolver, and link:{api}/ComparisonContext.html#variant(org.junit.jupiter.api.extension.ExtensionContext)[`ComparisonContext.variant(context)`] returns the active variant of a test invocation.
@@ -503,15 +535,15 @@ See the {src}/verification/src/test/java/verification/ComparisonSourceTest.java[
 
 == Jupiter annotations and extensions
 
-`@Test`, `@ParameterizedTest`, `@ParameterizedClass`, and `@TestInstance` are supported. Execution annotations such as `@Disabled`, `@Tag`, `@Timeout`, and `@ExtendWith` apply to the generated implementation tests. Composed test annotations and instance-based `@EnabledIf` and `@DisabledIf` methods are covered by the {src}/verification/src/test/java/verification/AnnotationCompatibilityTest.java[compatibility tests].
+`@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@ParameterizedClass`, and `@TestInstance` are supported. Execution annotations such as `@Disabled`, `@Tag`, `@Timeout`, and `@ExtendWith` apply to the generated implementation tests. Composed test annotations and instance-based `@EnabledIf` and `@DisabledIf` methods are covered by the {src}/verification/src/test/java/verification/AnnotationCompatibilityTest.java[compatibility tests].
 
-A comparison class reports a skip with a reason for `@Nested` classes, `@TestFactory` methods, `@RepeatedTest` methods, and custom `@TestTemplate` methods.
+A comparison class reports a skip with a reason for `@Nested` classes, `@TestFactory` methods, and custom `@TestTemplate` methods.
 
 `TestInfo.getDisplayName()` returns `Variant.testName()`. Jupiter metadata exposed through `TestInfo` and `ExtensionContext` can identify generated classes and methods. Runners receive the original method as the test source for navigation.
 
 == Selection and reruns
 
-The test tree follows `class → method → argument set → variant`. An ordinary `@Test` places the variants directly under the method. A `@ParameterizedClass` adds its class invocation above the method.
+The test tree follows `class → method → argument set → variant`. An ordinary `@Test` places the variants directly under the method. A `@RepeatedTest` has its repetitions where a parameterized test has its argument sets. A `@ParameterizedClass` adds its class invocation above the method.
 
 The Launcher can select classes, methods, and individual nodes by `UniqueId`. A selection that combines all invocations of a parameterized class with individual invocations can execute additional leaves internally. Elara reports the selected nodes to the outer runner. With a parameterized class, method tags become visible when Jupiter materializes its invocations, so a discovery-time inclusion filter can depend on tags on the class itself.
 

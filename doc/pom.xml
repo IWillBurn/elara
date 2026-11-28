@@ -4,7 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>org.atpfivt.elara</groupId>
+        <groupId>org.atp-fivt</groupId>
         <artifactId>elara-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
     </parent>
@@ -22,7 +22,7 @@
     <dependencies>
         <!-- The Javadoc jar of the library, built by the engine module and unpacked into the site -->
         <dependency>
-            <groupId>org.atpfivt.elara</groupId>
+            <groupId>org.atp-fivt</groupId>
             <artifactId>elara</artifactId>
             <version>${project.version}</version>
             <classifier>javadoc</classifier>
@@ -43,7 +43,7 @@
                             <goal>unpack-dependencies</goal>
                         </goals>
                         <configuration>
-                            <includeGroupIds>org.atpfivt.elara</includeGroupIds>
+                            <includeGroupIds>org.atp-fivt</includeGroupIds>
                             <includeClassifiers>javadoc</includeClassifiers>
                             <outputDirectory>${javadoc.directory}</outputDirectory>
                             <excludes>META-INF/**</excludes>

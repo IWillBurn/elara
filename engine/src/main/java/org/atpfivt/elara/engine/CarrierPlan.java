@@ -33,7 +33,7 @@ record CarrierPlan(TestMethod method, List<Implementation> implementations) {
         }
         // Static descriptors already reflect the outer Launcher's post-discovery filters.
         return classNode.staticMethods().stream().map(node -> new CarrierPlan(node.method(),
-            node.method().parameterized() ? selectedImplementations(classNode, node.method())
+            node.method().iterated() ? selectedImplementations(classNode, node.method())
                     : node.staticImplementations())).toList();
     }
 

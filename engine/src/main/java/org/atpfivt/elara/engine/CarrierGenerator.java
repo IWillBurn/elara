@@ -72,6 +72,8 @@ import org.junit.platform.commons.support.ReflectionSupport;
  *     }
  * }
  * }</pre>
+ * A {@code @RepeatedTest} method gets a {@link Repetitions} class instead of the {@code @ParameterizedClass}: a class
+ * template invoked once per repetition, whose leaves take the user's parameters (a {@code RepetitionInfo} among them).
  * The nested Launcher selects the generated member classes explicitly, leaving inherited tests alone.
  */
 final class CarrierGenerator {
@@ -190,7 +192,7 @@ final class CarrierGenerator {
             this.namedParameters = declaredParameters.length > 0 && declaredParameters[0].isNamePresent();
             this.leafParameters = parameters.subList(argumentCount, parameters.size());
             this.annotations = new CarrierAnnotations(userClass, method, test.displayName(), test.parameterized(),
-                test.skips());
+                test.skips(), test.repetitions());
         }
 
         UnloadedNestedClass write(String name, int order) {

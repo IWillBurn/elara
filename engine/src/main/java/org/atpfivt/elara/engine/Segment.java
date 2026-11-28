@@ -26,8 +26,9 @@ import org.junit.platform.engine.UniqueId;
 /**
  * The UniqueId segments of the published tree, in their order: {@code [engine:elara]/[class:C]/
  * [class-invocation:#k]/[method:m(..)]/[argument-set:#k]/[implementation:X]}.
- * An unsupported {@code @Nested} class has {@code nested-class} instead of {@code method}. This enum both writes the
- * segments (for the nodes) and reads them back (for UniqueId selectors), so the two cannot drift apart.
+ * An unsupported {@code @Nested} class has {@code nested-class} instead of {@code method}; a {@code @RepeatedTest}
+ * method has {@code repetition} instead of {@code argument-set}. This enum both writes the segments (for the nodes)
+ * and reads them back (for UniqueId selectors), so the two cannot drift apart.
  */
 enum Segment {
 
@@ -36,6 +37,7 @@ enum Segment {
     METHOD("method", 2),
     NESTED_CLASS("nested-class", 2),
     ARGUMENT_SET("argument-set", 3),
+    REPETITION("repetition", 3),
     IMPLEMENTATION("implementation", 4);
 
     private final String type;
@@ -107,7 +109,7 @@ enum Segment {
             case CLASS -> Optional.empty(); // only right below the engine, never below the class
             case CLASS_INVOCATION -> index(value).map(position::withClassInvocation);
             case METHOD, NESTED_CLASS -> Optional.of(position.withMember(new MemberId(this, value)));
-            case ARGUMENT_SET -> index(value).map(position::withArgumentSet);
+            case ARGUMENT_SET, REPETITION -> index(value).map(position::withArgumentSet);
             case IMPLEMENTATION -> Optional.of(position.withImplementation(value));
         };
     }

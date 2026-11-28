@@ -48,6 +48,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestClassOrder;
 import org.junit.jupiter.api.TestInstance;
@@ -85,7 +86,7 @@ final class CarrierAnnotations {
     }
 
     CarrierAnnotations(Class<?> userClass, Method method, String displayName, boolean parameterized,
-            Map<String, String> skips) {
+            Map<String, String> skips, @Nullable RepeatedTest repetitions) {
         skippedVariants = skips;
         onNestedClass = new ArrayList<>(List.of(
             annotation(Nested.class).build(),
@@ -94,6 +95,13 @@ final class CarrierAnnotations {
             annotation(TestInstance.class).define("value", TestInstance.Lifecycle.PER_METHOD).build()));
         if (parameterized) {
             onNestedClass.add(parameterizedClass(method));
+        } else if (repetitions != null) {
+            // @RepeatedTest(..) → @Repetitions(..): the generated class is invoked once per repetition
+            onNestedClass.add(annotation(Repetitions.class)
+                    .define("value", repetitions.value())
+                    .define("name", repetitions.name().strip())
+                    .define("failureThreshold", repetitions.failureThreshold())
+                    .build());
         }
         List<Annotation> sources = new ArrayList<>();
         List<Annotation> execution = new ArrayList<>();
@@ -169,8 +177,9 @@ final class CarrierAnnotations {
     private static void collect(Annotation annotation, boolean parameterized, List<Annotation> sources,
             List<Annotation> execution, Set<Class<? extends Annotation>> path) {
         Class<? extends Annotation> type = annotation.annotationType();
-        if (type == Test.class || type == ParameterizedTest.class || type == TestTemplate.class
-                || type == DisplayName.class || type == Order.class || type == ComparisonArguments.class
+        if (type == Test.class || type == ParameterizedTest.class || type == RepeatedTest.class
+                || type == TestTemplate.class || type == DisplayName.class || type == Order.class
+                || type == ComparisonArguments.class
                 || SkipAnnotations.isSkipOrContainer(type) || isLanguageAnnotation(type)) {
             return;
         }

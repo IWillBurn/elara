@@ -4,18 +4,63 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>org.atpfivt.elara</groupId>
+        <groupId>org.atp-fivt</groupId>
         <artifactId>elara-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
     </parent>
 
     <artifactId>elara</artifactId>
-    <name>Elara (library: API + TestEngine generating carrier classes)</name>
+    <name>Elara</name>
+    <description>Elara — comparison testing for JUnit Jupiter: runs the same tests against several implementations
+        of a contract and reports a named result for each one</description>
+    <!-- Maven Central metadata. The parent is not published, so the elements it would supply (url, licenses, scm)
+        are repeated here: an inherited url/scm would get "/engine" appended, and the flatten plugin below turns
+        this POM into a self-contained one (no <parent>) before it is installed or deployed. -->
+    <url>https://github.com/atp-mipt/elara</url>
+    <inceptionYear>2025</inceptionYear>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>http://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <name>Ivan Ponomarev</name>
+            <email>ponomarev@phystech.edu</email>
+        </developer>
+        <developer>
+            <name>Eugene Boyarnikov</name>
+            <email>eugene.boyarnikov@gmail.com</email>
+        </developer>
+    </developers>
+
+    <scm>
+        <url>https://github.com/atp-mipt/elara</url>
+        <connection>scm:git:https://github.com/atp-mipt/elara.git</connection>
+        <developerConnection>scm:git:git@github.com:atp-mipt/elara.git</developerConnection>
+        <tag>HEAD</tag>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub Issues</system>
+        <url>https://github.com/atp-mipt/elara/issues</url>
+    </issueManagement>
 
     <properties>
         <byte-buddy.version>1.18.17</byte-buddy.version>
         <jspecify.version>1.0.0</jspecify.version>
         <apiguardian.version>1.1.2</apiguardian.version>
+        <maven.source.plugin.version>3.3.1</maven.source.plugin.version>
+        <flatten.maven.plugin.version>1.10.0</flatten.maven.plugin.version>
+        <maven.gpg.plugin.version>3.2.8</maven.gpg.plugin.version>
+        <central.publishing.maven.plugin.version>0.12.0</central.publishing.maven.plugin.version>
+        <!-- true: "mvn -Prelease deploy" releases to Central with no confirmation in the portal (as jsyntrax does);
+            false: the deployment stops after validation and is released by pressing "Publish" on central.sonatype.com -->
+        <central.autoPublish>false</central.autoPublish>
     </properties>
 
     <dependencies>
@@ -72,7 +117,52 @@
                 </configuration>
             </plugin>
             <plugin>
-                <!-- API reference: elara-<version>-javadoc.jar, published by the doc module under apidocs/ -->
+                <!-- Published POM: the parent (elara-parent) is not deployed, so install/deploy a flattened POM
+                    with the parent's contribution inlined, dependency versions resolved and the build section
+                    removed. "ossrh" keeps exactly the elements Maven Central requires (name, description, url,
+                    licenses, developers, scm, ...). Written to target/, so there is nothing to ignore in git. -->
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <version>${flatten.maven.plugin.version}</version>
+                <configuration>
+                    <flattenMode>ossrh</flattenMode>
+                    <updatePomFile>true</updatePomFile>
+                    <outputDirectory>${project.build.directory}</outputDirectory>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>flatten</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>flatten</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>flatten-clean</id>
+                        <phase>clean</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- elara-<version>-sources.jar: required by Maven Central, used by IDEs -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-source-plugin</artifactId>
+                <version>${maven.source.plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>attach-sources</id>
+                        <goals>
+                            <goal>jar-no-fork</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- API reference: elara-<version>-javadoc.jar, published by the doc module under apidocs/
+                    and required by Maven Central -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
                 <executions>
@@ -101,4 +191,52 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <!-- Activated with -Prelease: signs every published file (jar, sources, javadoc, pom) with GPG and
+                replaces maven-deploy-plugin by the Central Portal publisher. Not active by default, so plain
+                builds need neither a key nor a portal token, and neither plugin leaks into the published POM. -->
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <!-- The passphrase is taken from the MAVEN_GPG_PASSPHRASE environment variable or, when it
+                            is not set, gpg-agent asks for it. -->
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>${maven.gpg.plugin.version}</version>
+                        <configuration>
+                            <!-- Forbids the passphrase on the command line or in the POM -->
+                            <bestPractices>true</bestPractices>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <!-- Deploy phase: uploads the signed bundle to the Central Portal (https://central.sonatype.com)
+                            using the <server><id>central</id> token from settings.xml. Only this module is
+                            published; the parent and the other modules are never deployed. -->
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>${central.publishing.maven.plugin.version}</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <deploymentName>elara-${project.version}</deploymentName>
+                            <autoPublish>${central.autoPublish}</autoPublish>
+                            <waitUntil>validated</waitUntil>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

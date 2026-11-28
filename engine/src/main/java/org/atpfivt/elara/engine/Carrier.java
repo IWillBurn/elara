@@ -76,7 +76,7 @@ record Carrier(Class<?> type, List<NestedClass> nestedClasses) {
     }
 
     private Stream<DiscoverySelector> selectors(NestedClass nested, List<Position> positions, boolean classTemplate) {
-        if (!classTemplate && !nested.plan().method().parameterized()) {
+        if (!classTemplate && !nested.plan().method().iterated()) {
             // Only the implementations retained in the static test tree were generated.
             return Stream.of(wholeNestedClass(nested));
         }
@@ -97,7 +97,7 @@ record Carrier(Class<?> type, List<NestedClass> nestedClasses) {
         UniqueId carrier = UniqueId.forEngine(NestedJupiter.ENGINE_ID)
                 .append(classTemplate ? "class-template" : "class", type.getName());
         UniqueId method = invocation(carrier, position.classInvocation())
-                .append(nested.plan().method().parameterized() ? "nested-class-template" : "nested-class",
+                .append(nested.plan().method().iterated() ? "nested-class-template" : "nested-class",
                     nested.type().getSimpleName());
         UniqueId target = invocation(method, position.argumentSet());
         String implementation = position.implementation();

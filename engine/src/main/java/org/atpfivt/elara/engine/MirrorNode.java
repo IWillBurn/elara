@@ -32,7 +32,7 @@ import org.junit.platform.engine.UniqueId;
 import org.junit.platform.engine.support.descriptor.AbstractTestDescriptor;
 import org.junit.platform.engine.support.descriptor.ClassSource;
 
-/** Published tree: class → [class invocation] → method → [argument set] → implementation. */
+/** Published tree: class → [class invocation] → method → [argument set | repetition] → implementation. */
 abstract sealed class MirrorNode extends AbstractTestDescriptor
         permits MirrorNode.ClassNode, MirrorNode.ClassInvocationNode, MirrorNode.MethodNode, MirrorNode.ArgumentSetNode,
                 MirrorNode.ImplementationNode, MirrorNode.UnsupportedNode {
@@ -135,7 +135,7 @@ abstract sealed class MirrorNode extends AbstractTestDescriptor
             } else if (member instanceof TestMethod method && !model.classTemplate()) {
                 // A class template gets its method nodes at execution time, under each class invocation.
                 MethodNode node = new MethodNode(this, method);
-                if (addIfSelected(node) && !method.parameterized()) {
+                if (addIfSelected(node) && !method.iterated()) {
                     model.implementations().forEach(implementation ->
                             node.addIfSelected(new ImplementationNode(node, implementation)));
                 }
@@ -206,16 +206,20 @@ abstract sealed class MirrorNode extends AbstractTestDescriptor
 
         @Override
         public boolean mayRegisterTests() {
-            // argument sets; the leaves of a method below a class invocation
-            return method.parameterized() || position().classInvocation() != null;
+            // argument sets or repetitions; the leaves of a method below a class invocation
+            return method.iterated() || position().classInvocation() != null;
         }
     }
 
-    /** An argument set of a parameterized method: one invocation of the generated {@code @ParameterizedClass}. */
+    /**
+     * An argument set of a parameterized method, or a repetition of a repeated one: one invocation of the generated
+     * class template ({@code @ParameterizedClass} or {@link Repetitions}).
+     */
     static final class ArgumentSetNode extends MirrorNode {
 
         ArgumentSetNode(MethodNode parent, int index, String displayName) {
-            super(Segment.ARGUMENT_SET.append(parent.getUniqueId(), index), displayName, parent.method.source(),
+            super(parent.method.iterationSegment().append(parent.getUniqueId(), index), displayName,
+                parent.method.source(),
                 parent.position().withArgumentSet(index), parent.getLegacyReportingName() + "[" + index + "]",
                 parent.getTags());
         }

@@ -79,13 +79,14 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
     }
 
     /**
-     * A {@code @Test} or {@code @ParameterizedTest} method, run on every implementation.
+     * A {@code @Test}, {@code @ParameterizedTest} or {@code @RepeatedTest} method, run on every implementation.
      *
      * @param argumentCount the number of leading parameters populated by a parameterized argument source
      * @param skips variant name → reason for the variants the method skips
+     * @param repetitions the annotation of a {@code @RepeatedTest} method, null for the other kinds
      */
     record TestMethod(Method method, String displayName, Set<TestTag> tags, TestSource source, boolean parameterized,
-            int argumentCount, Map<String, String> skips) implements Member {
+            int argumentCount, Map<String, String> skips, @Nullable RepeatedTest repetitions) implements Member {
 
         @Override
         public MemberId id() {
@@ -94,6 +95,16 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
 
         String legacyName() {
             return legacyMethodName(method);
+        }
+
+        /** Whether the method has a level of iterations above its implementations: argument sets or repetitions. */
+        boolean iterated() {
+            return parameterized || repetitions != null;
+        }
+
+        /** The segment of the iteration level of the method. */
+        Segment iterationSegment() {
+            return repetitions != null ? Segment.REPETITION : Segment.ARGUMENT_SET;
         }
     }
 
@@ -176,7 +187,7 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
     /** Whether the position, which points at the member with {@code memberId}, exists below the member. */
     private boolean contains(Member member, MemberId memberId, Position position) {
         if (member instanceof TestMethod method) {
-            return validArgumentSet(position, method)
+            return validArgumentSet(position, method) && hasRepetition(position, method)
                     && (position.implementation() == null || hasImplementation(position.implementation()));
         }
         // an unsupported member has no children
@@ -184,8 +195,15 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
     }
 
     private static boolean validArgumentSet(Position position, TestMethod method) {
-        return position.argumentSet() != null ? method.parameterized()
-                : position.implementation() == null || !method.parameterized();
+        return position.argumentSet() != null ? method.iterated()
+                : position.implementation() == null || !method.iterated();
+    }
+
+    /** The number of argument sets is unknown until the source runs; the number of repetitions is declared. */
+    private static boolean hasRepetition(Position position, TestMethod method) {
+        RepeatedTest repeated = method.repetitions();
+        Integer repetition = position.argumentSet();
+        return repeated == null || repetition == null || repetition <= repeated.value();
     }
 
     static MemberId methodId(Method method) {
@@ -274,17 +292,25 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
             return new UnsupportedMember(methodId(method), displayName, legacyMethodName(method),
                 tags, source, e.getMessage());
         }
-        return new TestMethod(method, displayName, tags, source, parameterized, argumentCount, skips);
+        return new TestMethod(method, displayName, tags, source, parameterized, argumentCount, skips,
+            findAnnotation(method, RepeatedTest.class).orElse(null));
     }
 
     private static @Nullable String whyUnsupported(Method method, boolean parameterized, int argumentCount) {
-        boolean test = isAnnotated(method, Test.class);
-        if (test && parameterized) {
-            return "both @Test and @ParameterizedTest";
+        List<String> kinds = new ArrayList<>();
+        if (isAnnotated(method, Test.class)) {
+            kinds.add("@Test");
         }
-        if (!test && !parameterized) {
-            String kind = isAnnotated(method, TestFactory.class) ? "TestFactory"
-                    : isAnnotated(method, RepeatedTest.class) ? "RepeatedTest" : "TestTemplate";
+        if (parameterized) {
+            kinds.add("@ParameterizedTest");
+        }
+        Optional<RepeatedTest> repeated = findAnnotation(method, RepeatedTest.class);
+        repeated.ifPresent(annotation -> kinds.add("@RepeatedTest"));
+        if (kinds.size() > 1) {
+            return "both " + kinds.get(0) + " and " + kinds.get(1);
+        }
+        if (kinds.isEmpty()) {
+            String kind = isAnnotated(method, TestFactory.class) ? "TestFactory" : "TestTemplate";
             return "@" + kind + " is not supported in a @ComparisonTest class";
         }
         if (Modifier.isStatic(method.getModifiers()) || Modifier.isPrivate(method.getModifiers())
@@ -294,6 +320,23 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
         if (parameterized && (argumentCount < 0 || argumentCount > method.getParameterCount())) {
             return "declare @ComparisonArguments with the number of leading arguments supplied"
                 + " by the parameterized source";
+        }
+        return repeated.map(ComparisonClass::whyUnsupported).orElse(null);
+    }
+
+    /** The configuration errors Jupiter's own extension reports at execution time, found at discovery instead. */
+    private static @Nullable String whyUnsupported(RepeatedTest repeated) {
+        int repetitions = repeated.value();
+        if (repetitions <= 0) {
+            return "@RepeatedTest must be declared with a positive 'value'";
+        }
+        int threshold = repeated.failureThreshold();
+        if (threshold != Integer.MAX_VALUE && (threshold <= 0 || threshold >= repetitions)) {
+            return "@RepeatedTest must declare a 'failureThreshold' greater than zero and less than the total number"
+                + " of repetitions [" + repetitions + "]";
+        }
+        if (repeated.name().isBlank()) {
+            return "@RepeatedTest must be declared with a non-empty name";
         }
         return null;
     }

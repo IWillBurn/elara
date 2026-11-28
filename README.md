@@ -76,7 +76,7 @@ Add Elara as a test dependency. Elara needs JUnit 6 and Java 17 or later. Use th
 
 <dependencies>
     <dependency>
-        <groupId>org.atpfivt.elara</groupId>
+        <groupId>org.atp-fivt</groupId>
         <artifactId>elara</artifactId>
         <version>0.1.0-SNAPSHOT</version>
         <scope>test</scope>
@@ -136,6 +136,28 @@ void jsonColumn(Database db) { ... }
 ```
 
 `value()` may be one constant or an array, typed or named. The description is reported as the skip reason; without one the reason names the annotation. An unknown name or a constant of another enum invalidates the method with a reported reason. Java only repeats an annotation through a container, so the nested `List` is needed for one description per variant, and a repeatable annotation and its enum must be public; an array `value()` with a shared description needs no container.
+
+A `@RepeatedTest` method runs every repetition on every implementation. Each repetition is a container with one leaf per implementation, so the implementations can be compared repetition by repetition. `RepetitionInfo`, the `name` pattern and `failureThreshold` work as in Jupiter, with the failure threshold counted per implementation. [RepeatTest.java](examples/src/test/java/examples/RepeatTest.java)
+
+```java
+@RepeatedTest(value = 3, failureThreshold = 1, name = "attempt {currentRepetition}")
+void mulFourByFive(Calc calc) {
+    assertEquals(20, calc.mul(4, 5));         // Buggy fails attempt 1; its attempts 2 and 3 are skipped
+}
+```
+
+```text
+mulFourByFive(Calc)
+├── attempt 1
+│   ├── Good  ✓
+│   └── Buggy ✗ expected: <20> but was: <21>
+├── attempt 2
+│   ├── Good  ✓
+│   └── Buggy ↷ Failure threshold [1] exceeded
+└── attempt 3
+    ├── Good  ✓
+    └── Buggy ↷ Failure threshold [1] exceeded
+```
 
 A source can implement Jupiter `BeforeAllCallback` and `AfterAllCallback` for the comparison class, the class-template invocation callbacks for each invocation of a parameterized class, and `BeforeEachCallback` and `AfterEachCallback` for individual tests. Use the Jupiter store to own closeable resources. [`ComparisonContext.classContext(context)`](https://atp-mipt.github.io/elara/apidocs/org.atpfivt.elara/org/atpfivt/elara/api/ComparisonContext.html#classContext(org.junit.jupiter.api.extension.ExtensionContext)) locates the store's owning class or class-template invocation from a test or its resolver.
 

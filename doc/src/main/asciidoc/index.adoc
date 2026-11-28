@@ -531,7 +531,7 @@ Elara is compiled for Java 17, the minimum JUnit 6 supports, and runs on any lat
 
 The {src}/engine[`engine`] module contains the API and the JUnit Platform engine. The {src}/examples[`examples`] module demonstrates behavior, {src}/verification[`verification`] checks test trees, lifecycle, extension compatibility, and reruns through the Launcher API, and {src}/doc[`doc`] builds this guide.
 
-Run `mvn clean verify` before submitting a change. The build runs Checkstyle ({src}/checkstyle.xml[`checkstyle.xml`]) on all sources, and every Java file must start with the Apache license header from {src}/checkstyle-header.txt[`checkstyle-header.txt`]. For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior: {repo}/issues[GitHub Issues].
+Run `mvn clean verify` before submitting a change. The build runs Checkstyle ({src}/checkstyle.xml[`checkstyle.xml`]) on all sources and SpotBugs ({src}/spotbugs-exclude.xml[`spotbugs-exclude.xml`]) on all classes, and every Java file must start with the Apache license header from {src}/checkstyle-header.txt[`checkstyle-header.txt`]. The documentation sources (`*.adoc`, `*.md`) are spellchecked with aspell: run {src}/spellcheck[`spellcheck`] and add project-specific words to {src}/allowed_spelling_words[`allowed_spelling_words`]. For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior: {repo}/issues[GitHub Issues].
 
 == License
 

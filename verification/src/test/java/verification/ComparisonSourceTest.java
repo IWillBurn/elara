@@ -180,7 +180,7 @@ class ComparisonSourceTest {
         static final AtomicInteger AFTER_INVOCATION = new AtomicInteger();
         static final AtomicInteger BEFORE_EACH = new AtomicInteger();
         static final AtomicInteger AFTER_EACH = new AtomicInteger();
-        private boolean started;
+        private volatile boolean started;
 
         static void reset() {
             ARGUMENTS.set(0);

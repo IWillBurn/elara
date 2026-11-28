@@ -1,4 +1,4 @@
-name: build
+name: docs
 
 on:
   push:
@@ -10,26 +10,28 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  docs:
 
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v7
+      - name: Install Graphviz (diagrams) and aspell (spellcheck)
+        run: sudo apt-get update && sudo apt-get install -y graphviz aspell aspell-en
+      - name: Spellcheck *.adoc and *.md
+        run: |
+          chmod +x ./spellcheck
+          ./spellcheck
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '21'
           cache: 'maven'
-      - name: Build and verify
-        run: mvn -B verify --file pom.xml -pl engine,examples,verification
-      - name: Install Graphviz for the documentation diagrams
-        run: sudo apt-get update && sudo apt-get install -y graphviz
       - name: Build documentation
         run: mvn -B verify --file pom.xml -pl doc
-      - name: Deploy to GitHub Pages
-        if: success() && github.ref == 'refs/heads/main'
+      - name: Publish to GitHub Pages
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: crazy-max/ghaction-github-pages@v5
         with:
           target_branch: gh-pages

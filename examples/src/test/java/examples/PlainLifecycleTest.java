@@ -31,6 +31,8 @@ package examples;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,9 +42,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class PlainLifecycleTest {
 
-    private static int instances;
+    private static final AtomicInteger INSTANCES = new AtomicInteger();
 
-    private final int instance = ++instances;
+    private final int instance = INSTANCES.incrementAndGet();
 
     private final Calc calc = new Calc.Good();
 

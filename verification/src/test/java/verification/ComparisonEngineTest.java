@@ -34,6 +34,7 @@ import examples.CalcSource;
 import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -63,11 +64,13 @@ class ComparisonEngineTest {
     static final String MUL = "[engine:elara]/[class:examples.MulTest]";
     static final String MUL_METHOD = MUL + "/[method:mul(int, int, int, examples.Calc)]";
 
-    Run run;
+    @Nullable Run run;
 
     @AfterEach
     void listenerContract() {
-        assertEquals(List.of(), run.violations, "parent started before / finished after its children");
+        if (run != null) {
+            assertEquals(List.of(), run.violations, "parent started before / finished after its children");
+        }
     }
 
     @Test

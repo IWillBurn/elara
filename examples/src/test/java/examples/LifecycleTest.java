@@ -47,6 +47,8 @@ package examples;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.AfterEach;
@@ -61,9 +63,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 @SuppressWarnings("JUnitMalformedDeclaration")
 class LifecycleTest {
 
-    private static int instances;
+    private static final AtomicInteger INSTANCES = new AtomicInteger();
 
-    private final int instance = ++instances;
+    private final int instance = INSTANCES.incrementAndGet();
 
     @BeforeAll
     static void beforeAll() {

@@ -46,7 +46,7 @@ abstract sealed class MirrorNode extends AbstractTestDescriptor
         super(id, displayName, source);
         this.position = position;
         this.legacyName = legacyName;
-        this.tags = tags;
+        this.tags = Collections.unmodifiableSet(tags);
     }
 
     private MirrorNode(MirrorNode parent, Member member, String legacyName) {
@@ -100,7 +100,7 @@ abstract sealed class MirrorNode extends AbstractTestDescriptor
     private static Set<TestTag> union(Set<TestTag> inherited, Set<TestTag> own) {
         Set<TestTag> tags = new LinkedHashSet<>(inherited);
         tags.addAll(own);
-        return Collections.unmodifiableSet(tags);
+        return tags;
     }
 
     /** A {@code @ComparisonTest} class, with what the request selected in it. */

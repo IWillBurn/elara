@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter xmlns="https://github.com/spotbugs/filter/3.0.0"
+                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
+
+    <Match>
+        <!--Jupiter's MethodDescriptor contract: getMethod() hands the user's MethodOrderer the reflective
+            Method itself, and MethodOrdererContext.getMethodDescriptors() the very list the orderer sorts in place.-->
+        <Or>
+            <Class name="org.atpfivt.elara.engine.JupiterConventions$OrderedMethod"/>
+            <Class name="org.atpfivt.elara.engine.JupiterConventions$OrdererContext"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <!--TestExecutionListener contract: the Launcher hands the listener the TestPlan of the run in
+            testPlanExecutionStarted(), and the listener keeps it to resolve parents of later events.-->
+        <Or>
+            <Class name="org.atpfivt.elara.engine.NestedRunListener"/>
+            <Class name="verification.Run"/>
+        </Or>
+        <Method name="testPlanExecutionStarted"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <!--The generic bound V extends Enum<V> & Variant makes the cast to V a checkcast to Enum. Discovery
+            obtained the constant from this very source class, so the cast cannot fail (see the comment there).-->
+        <Class name="org.atpfivt.elara.engine.VariantParameterResolver"/>
+        <Method name="resolversFor"/>
+        <Bug pattern="BC_UNCONFIRMED_CAST"/>
+    </Match>
+    <Match>
+        <!--Condition methods named in @EnabledIf / @DisabledIf: Jupiter invokes them reflectively. They stay
+            private on purpose, the fixture checks that the generated carrier class can reach them.-->
+        <Class name="~verification\.AnnotationCompatibilityTest\$.*"/>
+        <Bug pattern="UPM_UNCALLED_PRIVATE_METHOD"/>
+    </Match>
+</FindBugsFilter>

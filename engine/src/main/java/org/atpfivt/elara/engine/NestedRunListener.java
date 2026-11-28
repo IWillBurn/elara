@@ -63,7 +63,7 @@ final class NestedRunListener implements TestExecutionListener {
     }
 
     /** How the nested junit-jupiter engine failed, if it did (e.g. on a critical discovery issue). */
-    Optional<TestExecutionResult> nestedEngineFailure() {
+    synchronized Optional<TestExecutionResult> nestedEngineFailure() {
         return Optional.ofNullable(nestedEngineResult).filter(result -> result.getStatus() != SUCCESSFUL);
     }
 

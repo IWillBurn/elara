@@ -155,9 +155,9 @@ Elara is a JUnit Platform `TestEngine` with the id `elara`. It generates a subcl
 
 ## Contributing
 
-The [`engine`](engine) module contains the API and the JUnit Platform engine. The [`examples`](examples) module demonstrates behavior, and [`verification`](verification) checks test trees, lifecycle, extension compatibility, and reruns through the Launcher API. The [`doc`](doc) module builds the user guide with Asciidoctor; `mvn -pl doc verify` writes it to `doc/target/generated-docs/index.html`, and the build workflow publishes it to GitHub Pages on every push to `main`.
+The [`engine`](engine) module contains the API and the JUnit Platform engine. The [`examples`](examples) module demonstrates behavior, and [`verification`](verification) checks test trees, lifecycle, extension compatibility, and reruns through the Launcher API. The [`doc`](doc) module builds the user guide with Asciidoctor; `mvn -pl doc verify` writes it to `doc/target/generated-docs/index.html`; the docs workflow builds it for every pull request and publishes it to GitHub Pages on every push to `main`.
 
-Run `mvn clean verify` before submitting a change. The build runs [Checkstyle](checkstyle.xml) on all sources, and every Java file must start with the [license header](checkstyle-header.txt). For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior. [GitHub Issues](https://github.com/atp-mipt/elara/issues)
+Run `mvn clean verify` before submitting a change. The build runs [Checkstyle](checkstyle.xml) on all sources and [SpotBugs](spotbugs-exclude.xml) on all classes, and every Java file must start with the [license header](checkstyle-header.txt). The documentation sources (`*.adoc`, `*.md`) are spellchecked with aspell: run [`spellcheck`](spellcheck) and add project-specific words to [`allowed_spelling_words`](allowed_spelling_words). For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior. [GitHub Issues](https://github.com/atp-mipt/elara/issues)
 
 ## License
 

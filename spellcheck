@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Spellchecks the documentation sources (every *.adoc and *.md file of the repository) with aspell.
+# Words that are not English go to the project dictionary, allowed_spelling_words.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+DICT="./allowed_spelling_words"
+LANG_CODE="en_US"
+
+if ! command -v aspell >/dev/null 2>&1; then
+  echo "ERROR: aspell is not installed or not on PATH."
+  exit 2
+fi
+
+if [[ ! -f "$DICT" ]]; then
+  echo "ERROR: project dictionary not found: $DICT"
+  exit 2
+fi
+
+# The documentation sources: AsciiDoc and Markdown, outside build output and the git metadata.
+mapfile -t files < <(find . -type f \( -name '*.adoc' -o -name '*.md' \) \
+  -not -path '*/target/*' -not -path './.git/*' -not -path '*/node_modules/*' | sort)
+
+if [[ ${#files[@]} -eq 0 ]]; then
+  echo "ERROR: no *.adoc or *.md files found."
+  exit 2
+fi
+
+# --run-together / --camel-case: identifiers such as ComparisonSource are checked word by word.
+# --personal: the project dictionary. --mode: skips code in Markdown; AsciiDoc has no aspell filter.
+status=0
+for file in "${files[@]}"; do
+  mode="none"
+  [[ "$file" == *.md ]] && mode="markdown"
+  result="$(
+    aspell --lang="$LANG_CODE" --mode="$mode" --run-together --camel-case --personal="$DICT" list < "$file" \
+      | sed '/^[[:space:]]*$/d' \
+      | sort -u
+  )"
+  if [[ $result ]]; then
+    echo "$file: the following words are probably misspelled:"
+    echo "-----"
+    echo "$result"
+    echo "-----"
+    status=1
+  fi
+done
+
+if [[ $status -ne 0 ]]; then
+  echo "Please correct the spelling or add the words above to $DICT."
+  exit 1
+fi
+echo "Spellchecking complete (${#files[@]} files), no misspelled words found."

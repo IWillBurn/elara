@@ -6,7 +6,7 @@
 
     <groupId>org.atp-fivt</groupId>
     <artifactId>elara-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>${revision}</version>
     <packaging>pom</packaging>
     <name>Elara (parent)</name>
     <description>Elara — comparison testing for JUnit Jupiter</description>
@@ -34,6 +34,9 @@
     </modules>
 
     <properties>
+        <!-- The one place the version of every module is set (Maven "CI-friendly" ${revision}). A build can override it
+            without touching any POM: mvn -Drevision=0.1.0 ... -->
+        <revision>0.1.0-SNAPSHOT</revision>
         <!-- Java release the published bytecode targets (main sources): JUnit 6 requires Java 17 -->
         <java.version>17</java.version>
         <!-- Java release used to compile and run the test sources (tests may use newer language features) -->
@@ -52,6 +55,7 @@
         <maven.dependency.plugin.version>3.11.0</maven.dependency.plugin.version>
         <jacoco.maven.plugin.version>0.8.14</jacoco.maven.plugin.version>
         <assertj.version>3.27.7</assertj.version>
+        <flatten.maven.plugin.version>1.10.0</flatten.maven.plugin.version>
     </properties>
 
     <dependencyManagement>
@@ -153,6 +157,37 @@
             </plugins>
         </pluginManagement>
         <plugins>
+            <plugin>
+                <!-- ${revision} is resolved only inside the reactor: the POM that gets installed or deployed must
+                    carry the literal version, or nothing outside the reactor can resolve it (the parent reference
+                    in every child, the version of the parent itself). Every module therefore installs a flattened
+                    copy of its POM with the CI-friendly properties replaced; the engine module (the only published
+                    one) tightens this to the "ossrh" mode in its own POM. -->
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <version>${flatten.maven.plugin.version}</version>
+                <configuration>
+                    <flattenMode>resolveCiFriendliesOnly</flattenMode>
+                    <updatePomFile>true</updatePomFile>
+                    <outputDirectory>${project.build.directory}</outputDirectory>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>flatten</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>flatten</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>flatten-clean</id>
+                        <phase>clean</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>

@@ -275,14 +275,33 @@ SearchTreeTest icon:check[role=green]
 
 == Quick start
 
-Elara runs on Java 17 or later with JUnit 6. Building it from source needs JDK 21 and Maven 3.9 or later: the test sources use newer language features, and the build checks that the library and its dependencies stay compatible with Java 17.
+Elara runs on Java 17 or later with JUnit 6. Add it as a test dependency: version {project-version} is published on https://central.sonatype.com/artifact/org.atp-fivt/elara[Maven Central]. Use the JUnit BOM to keep the Jupiter and Platform modules on *{junit-version}*, the version Elara is built and verified against.
 
-[source,sh]
+[source,xml,subs="attributes+"]
 ----
-git clone https://github.com/atp-mipt/elara.git
-cd elara
-mvn clean verify
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.junit</groupId>
+            <artifactId>junit-bom</artifactId>
+            <version>{junit-version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
+<dependencies>
+    <dependency>
+        <groupId>org.atp-fivt</groupId>
+        <artifactId>elara</artifactId>
+        <version>{project-version}</version>
+        <scope>test</scope>
+    </dependency>
+</dependencies>
 ----
+
+Place your comparison class under `src/test/java` and run `mvn test` with Maven Surefire. Elara is discovered automatically on the test classpath.
 
 The multiplication example runs two input rows against the `GOOD` and `BUGGY` variants returned by `CalcSource` ({src}/examples/src/test/java/examples/MulTest.java[MulTest.java], {src}/examples/src/test/java/examples/CalcSource.java[CalcSource.java]).
 
@@ -318,45 +337,6 @@ mul(int, int, int, Calc)
     ├── Good  icon:check[role=green]
     └── Buggy icon:times[role=red] expected: <20> but was: <21>
 ----
-
-You can also open the root `pom.xml` in IntelliJ IDEA and run `MulTest` from the gutter.
-
-== Use in a Maven project
-
-The current version is a source-built snapshot. Install it in your local Maven repository from the checkout.
-
-[source,sh]
-----
-mvn -pl engine -am install
-----
-
-Add Elara as a test dependency. Elara needs JUnit 6 and Java 17 or later. Use the JUnit BOM to keep the Jupiter and Platform modules on *{junit-version}*, the version used by this project.
-
-[source,xml,subs="attributes+"]
-----
-<dependencyManagement>
-    <dependencies>
-        <dependency>
-            <groupId>org.junit</groupId>
-            <artifactId>junit-bom</artifactId>
-            <version>{junit-version}</version>
-            <type>pom</type>
-            <scope>import</scope>
-        </dependency>
-    </dependencies>
-</dependencyManagement>
-
-<dependencies>
-    <dependency>
-        <groupId>org.atp-fivt</groupId>
-        <artifactId>elara</artifactId>
-        <version>{project-version}</version>
-        <scope>test</scope>
-    </dependency>
-</dependencies>
-----
-
-Place your comparison class under `src/test/java` and run `mvn test` with Maven Surefire. This project uses Surefire 3.5.4. Elara is discovered automatically on the test classpath.
 
 == Writing comparison tests
 
@@ -565,7 +545,7 @@ Elara is compiled for Java 17, the minimum JUnit 6 supports, and runs on any lat
 
 The {src}/engine[`engine`] module contains the API and the JUnit Platform engine; its link:{javadoc}/index.html[Javadoc] is the API reference. The {src}/examples[`examples`] module demonstrates behavior, {src}/verification[`verification`] checks test trees, lifecycle, extension compatibility, and reruns through the Launcher API, and {src}/doc[`doc`] builds this guide and publishes the Javadoc next to it.
 
-Run `mvn clean verify` before submitting a change. The build runs Checkstyle ({src}/checkstyle.xml[`checkstyle.xml`]) on all sources and SpotBugs ({src}/spotbugs-exclude.xml[`spotbugs-exclude.xml`]) on all classes, and every Java file must start with the Apache license header from {src}/checkstyle-header.txt[`checkstyle-header.txt`]. Every package needs a `package-info.java`, and every public or protected type and member needs a Javadoc comment with its `@param` and `@return` tags: Checkstyle checks the comments, and the Javadoc build fails on any doclint warning. The documentation sources (`*.adoc`, `*.md`) are spellchecked with aspell: run {src}/spellcheck[`spellcheck`] and add project-specific words to {src}/allowed_spelling_words[`allowed_spelling_words`]. For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior: {repo}/issues[GitHub Issues].
+Building Elara needs JDK 21 and Maven 3.9 or later: the test sources use newer language features, and the build checks that the library and its dependencies stay compatible with Java 17. Run `mvn clean verify` before submitting a change; the root `pom.xml` also opens as a project in IntelliJ IDEA, where the examples run from the gutter. The build runs Checkstyle ({src}/checkstyle.xml[`checkstyle.xml`]) on all sources and SpotBugs ({src}/spotbugs-exclude.xml[`spotbugs-exclude.xml`]) on all classes, and every Java file must start with the Apache license header from {src}/checkstyle-header.txt[`checkstyle-header.txt`]. Every package needs a `package-info.java`, and every public or protected type and member needs a Javadoc comment with its `@param` and `@return` tags: Checkstyle checks the comments, and the Javadoc build fails on any doclint warning. The documentation sources (`*.adoc`, `*.md`) are spellchecked with aspell: run {src}/spellcheck[`spellcheck`] and add project-specific words to {src}/allowed_spelling_words[`allowed_spelling_words`]. For a bug report, include the JDK and JUnit versions, the runner, and a minimal test that reproduces the behavior: {repo}/issues[GitHub Issues].
 
 == License
 

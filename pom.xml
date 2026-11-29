@@ -34,9 +34,8 @@
     </modules>
 
     <properties>
-        <!-- The one place the version of every module is set (Maven "CI-friendly" ${revision}). A build can override it
-            without touching any POM: mvn -Drevision=0.1.0 ... -->
-        <revision>0.1.0-SNAPSHOT</revision>
+        <!-- The one place the version of every module is set (Maven "CI-friendly" ${revision}).-->
+        <revision>1.0.0</revision>
         <!-- Java release the published bytecode targets (main sources): JUnit 6 requires Java 17 -->
         <java.version>17</java.version>
         <!-- Java release used to compile and run the test sources (tests may use newer language features) -->

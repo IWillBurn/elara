@@ -50,7 +50,7 @@ class ReportEntryTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("Publishing")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class Publishing {

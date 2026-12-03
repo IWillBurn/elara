@@ -22,16 +22,50 @@ import static org.junit.platform.engine.discovery.DiscoverySelectors.selectPacka
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectUniqueId;
 import static org.junit.platform.engine.discovery.PackageNameFilter.excludePackageNames;
 
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.util.List;
 
+import examples.Calc;
+import examples.CalcSource;
 import fixtures.FinalFixture;
 import fixtures.TaggedFixture;
+import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 import org.junit.platform.commons.JUnitException;
 import org.junit.platform.launcher.TagFilter;
 
 /** How Elara keeps the rules of the JUnit Platform: filters, unknown UniqueIds, cancellation, a broken class. */
 class PlatformContractTest {
+
+    @Test
+    void composedComparisonTest() {
+        Run run = Run.of(selectClass(ComposedFixture.class));
+        assertThat(run.violations).isEmpty();
+        assertThat(run.leaves()).hasSize(2);
+        assertThat(run.tree(ComposedFixture.class.getName())).isEqualTo("""
+            PlatformContractTest$ComposedFixture ✔
+              mul(Calc) ✔
+                Good ✔
+                Buggy ✔
+            """);
+    }
+
+    @Target(ElementType.TYPE)
+    @Retention(RetentionPolicy.RUNTIME)
+    @ComparisonTest(CalcSource.class)
+    @interface CalcComparisonTest {
+    }
+
+    @CalcComparisonTest
+    static class ComposedFixture {
+        @Test
+        void mul(Calc calc) {
+            assertThat(calc.mul(2, 3)).isEqualTo(6);
+        }
+    }
 
     /** A TagFilter removes nodes after discovery; the execution must not bring them back. */
     @Test

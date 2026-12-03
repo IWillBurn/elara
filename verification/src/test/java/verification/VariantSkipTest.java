@@ -114,7 +114,7 @@ class VariantSkipTest {
         return run.leaves().stream().map(path -> path.substring(path.indexOf(" > ") + 3)).collect(Collectors.toSet());
     }
 
-    @ComparisonTest(source = Source.class)
+    @ComparisonTest(Source.class)
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class FromSource {
         @ParameterizedTest
@@ -151,7 +151,7 @@ class VariantSkipTest {
     }
 
     /** {@code value()} as one constant, as an array, and the annotation repeated through its container. */
-    @ComparisonTest(source = Source.class)
+    @ComparisonTest(Source.class)
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class ValueShapes {
         @Test
@@ -181,7 +181,7 @@ class VariantSkipTest {
     }
 
     /** The library's {@link Skip}: constants by name, repeatable, validated against the enum. */
-    @ComparisonTest(source = Source.class)
+    @ComparisonTest(Source.class)
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class Generic {
         @Test
@@ -204,7 +204,7 @@ class VariantSkipTest {
         }
     }
 
-    @ComparisonTest(source = Source.class)
+    @ComparisonTest(Source.class)
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class ForeignSkip {
         @Test

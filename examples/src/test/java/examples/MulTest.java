@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-@ComparisonTest(source = CalcSource.class)
+@ComparisonTest(CalcSource.class)
 // Elara supplies the implementation parameter on the generated test leaf.
 @SuppressWarnings("JUnitMalformedDeclaration")
 class MulTest {

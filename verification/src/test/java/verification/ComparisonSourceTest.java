@@ -104,7 +104,7 @@ class ComparisonSourceTest {
         assertThat(run.violations).isEmpty();
     }
 
-    @ComparisonTest(source = Source.class)
+    @ComparisonTest(Source.class)
     @ParameterizedClass
     @ValueSource(ints = { 7, 8 })
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention", "resource"})

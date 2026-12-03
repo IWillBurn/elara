@@ -142,7 +142,7 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
                 return invalid(testClass, displayName, tags, classTemplate,
                     "the class must not be final: Elara runs it through a generated subclass");
             }
-            var source = findAnnotation(testClass, ComparisonTest.class).orElseThrow().source();
+            var source = findAnnotation(testClass, ComparisonTest.class).orElseThrow().value();
             List<Implementation> implementations = implementations(source);
             validateVariantNames(implementations);
             List<Member> members = members(testClass, generator, configuration,

@@ -55,7 +55,7 @@ class VariantParameterTest {
         String label();
     }
 
-    @ComparisonTest(source = Source.class)
+    @ComparisonTest(Source.class)
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class Receives {
         private final Variant constructed;

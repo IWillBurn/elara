@@ -89,7 +89,7 @@ class UnsupportedMemberTest {
                 .hasMessageContaining("could not be resolved");
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("Members")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class Members {

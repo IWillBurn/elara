@@ -30,7 +30,7 @@ public class NonCandidates {
     }
 
     /** Not a candidate: private. */
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     private static class PrivateFixture {
 
         @Test
@@ -40,7 +40,7 @@ public class NonCandidates {
     }
 
     /** Not a candidate: an inner class needs an enclosing instance. */
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     public class InnerFixture {
 
         @Test
@@ -52,7 +52,7 @@ public class NonCandidates {
 
     /** Not a candidate: a local class. */
     public static Object local() {
-        @ComparisonTest(source = CalcSource.class)
+        @ComparisonTest(CalcSource.class)
         class LocalFixture {
         }
         return new LocalFixture();

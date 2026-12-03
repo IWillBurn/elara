@@ -48,7 +48,7 @@ import static examples.CalcSource.CalcVariant.BUGGY;
 import static examples.CalcSource.CalcVariant.GOOD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@ComparisonTest(source = CalcSource.class)
+@ComparisonTest(CalcSource.class)
 @SuppressWarnings("JUnitMalformedDeclaration")
 class SkipTest {
 

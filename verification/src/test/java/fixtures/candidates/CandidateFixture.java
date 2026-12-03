@@ -23,7 +23,7 @@ import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 
 /** The one class of this package that Elara runs. Run by SelectorTest only. */
-@ComparisonTest(source = CalcSource.class)
+@ComparisonTest(CalcSource.class)
 @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
 public class CandidateFixture {
 

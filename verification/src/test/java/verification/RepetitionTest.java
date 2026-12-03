@@ -200,7 +200,7 @@ class RepetitionTest {
         assertThat(run.violations).isEmpty();
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("Info")
     @SuppressWarnings("JUnitMalformedDeclaration")
     static class Info {
@@ -225,7 +225,7 @@ class RepetitionTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("Skipped")
     @SuppressWarnings("JUnitMalformedDeclaration")
     static class Skipped {
@@ -237,7 +237,7 @@ class RepetitionTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("Invalid")
     @TestMethodOrder(MethodOrderer.MethodName.class)
     @SuppressWarnings("JUnitMalformedDeclaration")

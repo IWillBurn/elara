@@ -181,7 +181,7 @@ class AnnotationTranslationTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("Sources")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention", "unused"})
     static class Sources {
@@ -276,7 +276,7 @@ class AnnotationTranslationTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("TwoExtensions")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class TwoExtensions {
@@ -302,7 +302,7 @@ class AnnotationTranslationTest {
     @interface OnlyOnGood {
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("Conditions")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention", "ClassCanBeRecord"})
     static class Conditions {
@@ -340,7 +340,7 @@ class AnnotationTranslationTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("DisabledClass")
     @Disabled("the whole class")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
@@ -352,7 +352,7 @@ class AnnotationTranslationTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("DeprecatedClass")
     @Deprecated
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
@@ -364,7 +364,7 @@ class AnnotationTranslationTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("Ordered")
     @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
     @DisplayNameGeneration(DisplayNameGenerator.ReplaceUnderscores.class)
@@ -412,7 +412,7 @@ class AnnotationTranslationTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("TagOrdered")
     @TestMethodOrder(ByTag.class)
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})

@@ -47,7 +47,7 @@ import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-@ComparisonTest(source = CalcSource.class)
+@ComparisonTest(CalcSource.class)
 class MulTest {
     @ParameterizedTest(quoteTextArguments = false)
     @ComparisonArguments(3)

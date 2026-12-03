@@ -21,7 +21,7 @@ import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 
 /** Cannot run: Elara needs a subclass. Run by PlatformContractTest only. */
-@ComparisonTest(source = CalcSource.class)
+@ComparisonTest(CalcSource.class)
 @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
 public final class FinalFixture {
 

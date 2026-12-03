@@ -125,7 +125,7 @@ class AnnotationCompatibilityTest {
     @interface ComposedTest {
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("ComposedTestFixture")
     @SuppressWarnings("NewClassNamingConvention")
     static class ComposedTestFixture {
@@ -166,7 +166,7 @@ class AnnotationCompatibilityTest {
     @interface ComposedParameterizedTest {
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("FactoryFixture")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class FactoryFixture {
@@ -211,7 +211,7 @@ class AnnotationCompatibilityTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @ParameterizedClass
     @ValueSource(strings = "class input")
     @DisplayName("ClassArgumentsFixture")
@@ -243,7 +243,7 @@ class AnnotationCompatibilityTest {
     @interface LocalFieldSource {
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("LocalSourceFixture")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class LocalSourceFixture {
@@ -270,7 +270,7 @@ class AnnotationCompatibilityTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("DisabledFixture")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class DisabledFixture {
@@ -296,7 +296,7 @@ class AnnotationCompatibilityTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("InvalidConditionFixture")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class InvalidConditionFixture {
@@ -312,7 +312,7 @@ class AnnotationCompatibilityTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("ConditionFixture")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention", "ClassCanBeRecord"})
     static class ConditionFixture {

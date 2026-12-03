@@ -54,7 +54,7 @@ class SkipContractTest {
         assertThat(run.violations).isEmpty();
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("Violations")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class Violations {

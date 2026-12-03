@@ -196,7 +196,7 @@ class ComparisonEngineTest {
         return "[engine:elara]/[class:" + type.getName() + "]";
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("RerunFixture")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class RerunFixture {
@@ -291,7 +291,7 @@ class ComparisonEngineTest {
         assertThat(tree).contains("Buggy ↷ Buggy excluded");
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("LeafAnnotations")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class LeafAnnotations {
@@ -361,7 +361,7 @@ class ComparisonEngineTest {
         assertThat(run.tree(GenericArgument.class.getName())).contains("Good ✔", "Buggy ✔");
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("GenericArgument")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class GenericArgument {

@@ -25,7 +25,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Tags on methods, for a TagFilter. Run by PlatformContractTest only. */
-@ComparisonTest(source = CalcSource.class)
+@ComparisonTest(CalcSource.class)
 @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention", "EmptyMethod"})
 public class TaggedFixture {
 

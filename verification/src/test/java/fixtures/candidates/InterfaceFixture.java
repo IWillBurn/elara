@@ -21,7 +21,7 @@ import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.Test;
 
 /** Not a candidate: an interface. */
-@ComparisonTest(source = CalcSource.class)
+@ComparisonTest(CalcSource.class)
 @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
 public interface InterfaceFixture {
 

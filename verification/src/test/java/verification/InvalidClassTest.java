@@ -103,7 +103,7 @@ class InvalidClassTest {
         assertThat(run.violations).isEmpty();
     }
 
-    @ComparisonTest(source = EmptySource.class)
+    @ComparisonTest(EmptySource.class)
     @DisplayName("EmptyVariants")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class EmptyVariants {
@@ -114,7 +114,7 @@ class InvalidClassTest {
         }
     }
 
-    @ComparisonTest(source = DuplicateSource.class)
+    @ComparisonTest(DuplicateSource.class)
     @DisplayName("DuplicateVariants")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class DuplicateVariants {
@@ -125,7 +125,7 @@ class InvalidClassTest {
         }
     }
 
-    @ComparisonTest(source = ThrowingSource.class)
+    @ComparisonTest(ThrowingSource.class)
     @DisplayName("BrokenSource")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class BrokenSource {
@@ -136,7 +136,7 @@ class InvalidClassTest {
         }
     }
 
-    @ComparisonTest(source = NamelessSource.class)
+    @ComparisonTest(NamelessSource.class)
     @DisplayName("NamelessVariant")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class NamelessVariant {
@@ -147,7 +147,7 @@ class InvalidClassTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("BeforeAllFails")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class BeforeAllFails {
@@ -163,7 +163,7 @@ class InvalidClassTest {
         }
     }
 
-    @ComparisonTest(source = CalcSource.class)
+    @ComparisonTest(CalcSource.class)
     @DisplayName("NonStaticBeforeAll")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class NonStaticBeforeAll {

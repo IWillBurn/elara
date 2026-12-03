@@ -57,7 +57,7 @@ import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.RepetitionInfo;
 
-@ComparisonTest(source = CalcSource.class)
+@ComparisonTest(CalcSource.class)
 @SuppressWarnings("JUnitMalformedDeclaration")
 class RepeatTest {
 

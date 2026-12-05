@@ -18,11 +18,13 @@ package org.atpfivt.elara.engine;
 import static java.util.stream.Collectors.toUnmodifiableMap;
 
 import java.lang.reflect.Constructor;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 import org.atpfivt.elara.api.ComparisonSource;
+import org.atpfivt.elara.api.ParameterBinding;
 import org.atpfivt.elara.api.Variant;
 import org.atpfivt.elara.engine.ComparisonClass.Implementation;
 import org.jspecify.annotations.Nullable;
@@ -33,7 +35,8 @@ import org.junit.jupiter.api.extension.ParameterResolutionException;
 import org.junit.jupiter.api.extension.ParameterResolver;
 
 /** Supplies the current enum constant and the arguments of that variant to Jupiter. */
-record VariantParameterResolver(Map<String, Variant> variants, ComparisonSource<?> source)
+record VariantParameterResolver<V extends Enum<V> & Variant>(Map<String, V> variants, ComparisonSource<V> source,
+        List<ParameterBinding<V, ?>> bindings)
         implements ParameterResolver {
 
     private static final Namespace NAMESPACE = Namespace.create(VariantParameterResolver.class);
@@ -44,9 +47,24 @@ record VariantParameterResolver(Map<String, Variant> variants, ComparisonSource<
     private record SelectedResolver(ParameterResolver delegate) {
     }
 
-    VariantParameterResolver(List<Implementation> implementations, ComparisonSource<?> source) {
-        this(implementations.stream().collect(toUnmodifiableMap(Implementation::name, Implementation::variant)),
-            source);
+    private record BindingResolver<V extends Enum<V> & Variant>(ParameterBinding<V, ?> binding, V variant)
+            implements ParameterResolver {
+
+        @Override
+        public boolean supportsParameter(ParameterContext parameter, ExtensionContext context) {
+            return parameter.getParameter().getType() == binding.type();
+        }
+
+        @Override
+        public @Nullable Object resolveParameter(ParameterContext parameter, ExtensionContext context) {
+            return binding.resolver().apply(context, variant);
+        }
+    }
+
+    VariantParameterResolver(List<Implementation> implementations, ComparisonSource<V> source) {
+        this(implementations.stream().collect(toUnmodifiableMap(Implementation::name,
+            implementation -> source.variantType().cast(implementation.variant()))),
+            source, List.copyOf(source.parameterBindings()));
     }
 
     @Override
@@ -83,14 +101,14 @@ record VariantParameterResolver(Map<String, Variant> variants, ComparisonSource<
     }
 
     /** The enum itself, {@link Variant}, or an interface between them that the enum implements. */
-    private static boolean isVariantParameter(Class<?> type, Class<? extends Variant> variantType) {
+    static boolean isVariantParameter(Class<?> type, Class<? extends Variant> variantType) {
         return type == variantType || Variant.class.isAssignableFrom(type) && type.isAssignableFrom(variantType);
     }
 
     private boolean selectResolver(ParameterContext parameter, ExtensionContext context, String name) {
         var store = context.getStore(NAMESPACE);
         var resolvers = store.computeIfAbsent(name,
-            key -> resolversFor(source, variants.get(key)), Resolvers.class);
+            key -> resolversFor(Objects.requireNonNull(variants.get(key))), Resolvers.class);
         ParameterResolver match = null;
         for (var resolver : resolvers.entries()) {
             if (resolver.supportsParameter(parameter, context)) {
@@ -108,8 +126,16 @@ record VariantParameterResolver(Map<String, Variant> variants, ComparisonSource<
         return true;
     }
 
-    @SuppressWarnings("unchecked") // Discovery obtained the constant from this source class.
-    private static <V extends Enum<V> & Variant> Resolvers resolversFor(ComparisonSource<V> source, Variant variant) {
-        return new Resolvers(List.copyOf(source.parameterResolvers((V) variant)));
+    private Resolvers resolversFor(V variant) {
+        List<ParameterResolver> resolvers = source.parameterResolvers(variant);
+        if (bindings.isEmpty()) {
+            return new Resolvers(List.copyOf(resolvers));
+        }
+        List<ParameterResolver> combined = new ArrayList<>(resolvers.size() + bindings.size());
+        combined.addAll(resolvers);
+        for (var binding : bindings) {
+            combined.add(new BindingResolver<>(binding, variant));
+        }
+        return new Resolvers(List.copyOf(combined));
     }
 }

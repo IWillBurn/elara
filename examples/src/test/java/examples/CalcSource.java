@@ -19,13 +19,10 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import org.atpfivt.elara.api.ComparisonSource;
+import org.atpfivt.elara.api.ParameterBinding;
 import org.atpfivt.elara.api.Variant;
 import org.jspecify.annotations.NullMarked;
-import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
-import org.junit.jupiter.api.extension.ParameterContext;
-import org.junit.jupiter.api.extension.ParameterResolver;
-import org.junit.jupiter.api.extension.support.TypeBasedParameterResolver;
 
 /** Supplies one calculator per test invocation, shared with its constructor and lifecycle methods. */
 @NullMarked
@@ -57,12 +54,8 @@ public final class CalcSource implements ComparisonSource<CalcSource.CalcVariant
     }
 
     @Override
-    public List<ParameterResolver> parameterResolvers(CalcVariant variant) {
-        return List.of(new TypeBasedParameterResolver<Calc>() {
-            @Override
-            public Calc resolveParameter(ParameterContext parameter, ExtensionContext context) {
-                return context.getStore(NAMESPACE).computeIfAbsent(Calc.class, key -> variant.create.get(), Calc.class);
-            }
-        });
+    public List<ParameterBinding<CalcVariant, ?>> parameterBindings() {
+        return List.of(ParameterBinding.of(Calc.class, (context, variant) ->
+            context.getStore(NAMESPACE).computeIfAbsent(Calc.class, key -> variant.create.get(), Calc.class)));
     }
 }

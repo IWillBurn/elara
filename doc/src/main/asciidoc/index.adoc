@@ -185,7 +185,6 @@ class SearchTreeTest {
 
     @ParameterizedTest                                     // <4>
     @ValueSource(ints = { -7, 42 })
-    @ComparisonArguments(1)
     void containsAddedKey(int key, SearchTree tree) {
         tree.add(key % keyRange);
         assertTrue(tree.contains(key % keyRange));
@@ -193,7 +192,6 @@ class SearchTreeTest {
 
     @ParameterizedTest                                     // <5>
     @ValueSource(ints = { 1, 2 })
-    @ComparisonArguments(1)
     void matchesTreeSet(int seed, SearchTree tree) {
         Random random = new Random(seed);
         TreeSet<Integer> expected = new TreeSet<>();
@@ -215,7 +213,7 @@ class SearchTreeTest {
 <1> The source names the variants and supplies the `SearchTree` parameter for each of them.
 <2> A parameterized class adds its level above the tests, as in plain Jupiter.
 <3> A plain test receives the implementation as its last parameter and runs once per variant.
-<4> A parameterized test declares with `@ComparisonArguments` how many leading parameters its argument source supplies; the implementation parameter follows them.
+<4> Elara recognizes the source's binding for `SearchTree` and treats the preceding `int` as the argument from `@ValueSource`.
 <5> A seeded parameterized test compares each tree with a `TreeSet` oracle. It takes the place of a `@RepeatedTest`, which Elara does not run.
 <6> The project's own `@Skip`, typed with the variant enum, disables one variant of one test and gives the reason.
 
@@ -309,7 +307,6 @@ The multiplication example runs two input rows against the `GOOD` and `BUGGY` va
 ----
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -317,7 +314,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 @ComparisonTest(CalcSource.class)
 class MulTest {
     @ParameterizedTest(quoteTextArguments = false)
-    @ComparisonArguments(3)
     @CsvSource({ "2, 3, 6", "4, 5, 20" })
     void mul(int a, int b, int expected, Calc calc) {
         assertEquals(expected, calc.mul(a, b));
@@ -397,11 +393,12 @@ public enum CalcVariant implements Variant {
 }
 ----
 
-A link:{api}/ComparisonSource.html[`ComparisonSource<V>`] has a no-argument constructor and three responsibilities:
+A link:{api}/ComparisonSource.html[`ComparisonSource<V>`] has a no-argument constructor.
 
 link:{api}/ComparisonSource.html#variantType()[`variantType()`]:: The enum class.
 link:{api}/ComparisonSource.html#variants()[`variants()`]:: The active variants in discovery order. By default, all constants of the enum. Keep construction and this method free of resource startup: Elara calls them during discovery.
-link:{api}/ComparisonSource.html#parameterResolvers(V)[`parameterResolvers(V variant)`]:: The Jupiter `ParameterResolver` instances that supply the implementation parameters for one test invocation of that variant. Elara resolves the variant enum constant itself.
+link:{api}/ComparisonSource.html#parameterBindings()[`parameterBindings()`]:: A list of link:{api}/ParameterBinding.html[typed bindings]. Each binding declares an exact parameter class and a function that receives the Jupiter context and the current variant. Elara reads the list before lifecycle callbacks and calls each function when Jupiter requests its parameter.
+link:{api}/ComparisonSource.html#parameterResolvers(V)[`parameterResolvers(V variant)`]:: Optional Jupiter `ParameterResolver` instances for parameters whose resolution requires a custom predicate or context. Elara obtains these resolvers on demand during test execution.
 
 [source,java]
 ----
@@ -412,13 +409,9 @@ public final class CalcSource implements ComparisonSource<CalcSource.CalcVariant
     }
 
     @Override
-    public List<ParameterResolver> parameterResolvers(CalcVariant variant) {
-        return List.of(new TypeBasedParameterResolver<Calc>() {
-            @Override
-            public Calc resolveParameter(ParameterContext parameter, ExtensionContext context) {
-                return context.getStore(NAMESPACE).computeIfAbsent(Calc.class, key -> variant.create.get(), Calc.class);
-            }
-        });
+    public List<ParameterBinding<CalcVariant, ?>> parameterBindings() {
+        return List.of(ParameterBinding.of(Calc.class, (context, variant) ->
+            context.getStore(NAMESPACE).computeIfAbsent(Calc.class, key -> variant.create.get(), Calc.class)));
     }
 }
 ----
@@ -442,15 +435,16 @@ void reportsTheVariant(Variant variant, TestInfo info) {
 
 The same parameters are available to the test constructor under the default `PER_METHOD` lifecycle, and to `@BeforeEach` and `@AfterEach` methods.
 
-For `@ParameterizedTest`, declare the argument-set parameters first, followed by the parameters supplied by Elara or other Jupiter resolvers. link:{api}/ComparisonArguments.html[`@ComparisonArguments(n)`] declares the number of leading argument-set parameters.
+For `@ParameterizedTest`, declare argument-set parameters first and parameters supplied by resolvers last. With typed bindings, Elara infers the split from the signature. It recognizes the bound classes, the variant enum, `TestInfo`, `TestReporter`, and `@TempDir`. Jupiter handles argument conversion and aggregation. For an inferred split, the default argument count validation rejects surplus source arguments.
 
 [source,java]
 ----
 @ParameterizedTest
-@ComparisonArguments(3)
 @CsvSource({ "2, 3, 6", "4, 5, 20" })
 void mul(int a, int b, int expected, Calc calc, TestInfo info) { /* ... */ }
 ----
+
+Each bound class identifies a resolver parameter in an inferred signature. If the argument source also supplies the same class, use a distinct type for the value from the variant, such as a record that wraps a host name. link:{api}/ComparisonArguments.html[`@ComparisonArguments(n)`] sets the split explicitly when a type is shared or a custom Jupiter resolver supplies parameters that Elara cannot identify in the signature. A source that supplies parameters solely through `parameterResolvers(V)` uses the explicit count for parameterized tests.
 
 The argument source runs once per method for each invocation of the enclosing test class. Every implementation in an input row receives the same source arguments. Local `@MethodSource` methods and `@FieldSource` fields must be static. Method-level parameter resolver extensions can supply parameters to a `@MethodSource` factory.
 

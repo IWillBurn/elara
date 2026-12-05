@@ -20,6 +20,7 @@ import static org.junit.platform.commons.support.AnnotationSupport.isAnnotated;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Parameter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -34,6 +35,7 @@ import java.util.stream.Collectors;
 import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonSource;
 import org.atpfivt.elara.api.ComparisonTest;
+import org.atpfivt.elara.api.ParameterBinding;
 import org.atpfivt.elara.api.Variant;
 import org.atpfivt.elara.engine.Position.MemberId;
 import org.jspecify.annotations.Nullable;
@@ -43,8 +45,13 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.TestTemplate;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.aggregator.AggregateWith;
+import org.junit.jupiter.params.aggregator.ArgumentsAccessor;
 import org.junit.platform.commons.support.HierarchyTraversalMode;
 import org.junit.platform.commons.support.ReflectionSupport;
 import org.junit.platform.engine.ConfigurationParameters;
@@ -142,13 +149,16 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
                 return invalid(testClass, displayName, tags, classTemplate,
                     "the class must not be final: Elara runs it through a generated subclass");
             }
-            var source = findAnnotation(testClass, ComparisonTest.class).orElseThrow().value();
+            var sourceType = findAnnotation(testClass, ComparisonTest.class).orElseThrow().value();
+            var source = ReflectionSupport.newInstance(sourceType);
             List<Implementation> implementations = implementations(source);
             validateVariantNames(implementations);
+            Set<Class<?>> boundTypes = source.parameterBindings().stream().map(ParameterBinding::type)
+                    .collect(Collectors.toUnmodifiableSet());
             List<Member> members = members(testClass, generator, configuration,
-                implementations.isEmpty() ? null : implementations.get(0).variantType());
-            return new ComparisonClass(testClass, displayName, tags, classTemplate, source, implementations, members,
-                null);
+                implementations.get(0).variantType(), boundTypes);
+            return new ComparisonClass(testClass, displayName, tags, classTemplate, sourceType,
+                implementations, members, null);
         } catch (RuntimeException | LinkageError e) {
             return invalid(testClass, displayName, tags, classTemplate, "cannot analyze the class: " + e);
         }
@@ -229,8 +239,7 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
         return new ComparisonClass(testClass, displayName, tags, classTemplate, null, List.of(), List.of(), problem);
     }
 
-    private static List<Implementation> implementations(Class<? extends ComparisonSource<?>> sourceType) {
-        ComparisonSource<?> source = ReflectionSupport.newInstance(sourceType);
+    private static List<Implementation> implementations(ComparisonSource<?> source) {
         var variants = List.copyOf(source.variants());
         if (variants.isEmpty()) {
             throw new IllegalArgumentException("the comparison source lists no variants");
@@ -252,12 +261,12 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
 
     /** The test methods in Jupiter's order, then the {@code @Nested} classes (unsupported). */
     private static List<Member> members(Class<?> testClass, DisplayNameGenerator generator,
-            ConfigurationParameters configuration, @Nullable Class<? extends Variant> variantType) {
+            ConfigurationParameters configuration, Class<? extends Variant> variantType, Set<Class<?>> boundTypes) {
         List<Method> methods = ReflectionSupport.findMethods(testClass, ComparisonClass::isTestable,
             HierarchyTraversalMode.TOP_DOWN);
         List<Member> members = new ArrayList<>();
         for (var method : JupiterConventions.orderedMethods(testClass, methods, generator, configuration)) {
-            members.add(member(testClass, method.getMethod(), method.getDisplayName(), variantType));
+            members.add(member(testClass, method.getMethod(), method.getDisplayName(), variantType, boundTypes));
         }
         for (Class<?> nested : ReflectionSupport.findNestedClasses(testClass, c -> isAnnotated(c, Nested.class))) {
             String name = nested.getSimpleName();
@@ -274,12 +283,14 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
     }
 
     private static Member member(Class<?> testClass, Method method, String displayName,
-            @Nullable Class<? extends Variant> variantType) {
+            Class<? extends Variant> variantType, Set<Class<?>> boundTypes) {
         Set<TestTag> tags = JupiterConventions.tags(method);
         TestSource source = MethodSource.from(testClass, method);
         boolean parameterized = isAnnotated(method, ParameterizedTest.class);
         int argumentCount = parameterized
-                ? findAnnotation(method, ComparisonArguments.class).map(ComparisonArguments::value).orElse(-1) : 0;
+                ? findAnnotation(method, ComparisonArguments.class).map(ComparisonArguments::value)
+                        .orElseGet(() -> inferArgumentCount(method, variantType, boundTypes))
+                : 0;
         String reason = whyUnsupported(method, parameterized, argumentCount);
         if (reason != null) {
             return new UnsupportedMember(methodId(method), displayName, legacyMethodName(method),
@@ -294,6 +305,32 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
         }
         return new TestMethod(method, displayName, tags, source, parameterized, argumentCount, skips,
             findAnnotation(method, RepeatedTest.class).orElse(null));
+    }
+
+    private static int inferArgumentCount(Method method, Class<? extends Variant> variantType,
+            Set<Class<?>> boundTypes) {
+        if (boundTypes.isEmpty()) {
+            return -1;
+        }
+        Parameter[] parameters = method.getParameters();
+        int count = parameters.length;
+        while (count > 0 && isResolvedParameter(parameters[count - 1], variantType, boundTypes)) {
+            count--;
+        }
+        // Jupiter expects argument-set parameters before parameters supplied by resolvers.
+        boolean misplaced = Arrays.stream(parameters, 0, count)
+                .anyMatch(parameter -> isResolvedParameter(parameter, variantType, boundTypes));
+        return misplaced ? -1 : count;
+    }
+
+    private static boolean isResolvedParameter(Parameter parameter, Class<? extends Variant> variantType,
+            Set<Class<?>> boundTypes) {
+        Class<?> type = parameter.getType();
+        if (ArgumentsAccessor.class.isAssignableFrom(type) || isAnnotated(parameter, AggregateWith.class)) {
+            return false;
+        }
+        return boundTypes.contains(type) || VariantParameterResolver.isVariantParameter(type, variantType)
+                || type == TestInfo.class || type == TestReporter.class || isAnnotated(parameter, TempDir.class);
     }
 
     private static @Nullable String whyUnsupported(Method method, boolean parameterized, int argumentCount) {

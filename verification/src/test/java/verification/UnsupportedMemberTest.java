@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.TestTemplate;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.platform.commons.JUnitException;
 import org.junit.platform.launcher.TestIdentifier;
@@ -58,10 +59,28 @@ class UnsupportedMemberTest {
             "staticTest() ↷ " + invalidShape,
             "privateTest(Calc) ↷ " + invalidShape,
             "returning(Calc) ↷ " + invalidShape,
-            "missingCount(int, Calc) ↷ " + count,
+            "misplaced(Calc, int) ↷ " + count,
             "tooMany(int, Calc) ↷ " + count,
             "Inner ↷ @Nested classes are not supported in a @ComparisonTest class");
         assertThat(run.violations).isEmpty();
+    }
+
+    @Test
+    void rejectsSurplusArgumentsForAnInferredCount() {
+        Run run = Run.of(selectClass(SurplusArguments.class));
+        assertThat(run.leaves()).isEmpty();
+        assertThat(run.tree(SurplusArguments.class.getName()))
+                .contains("consumes 1 parameter but there were 2 arguments provided");
+        assertThat(run.violations).isEmpty();
+    }
+
+    @ComparisonTest(CalcSource.class)
+    static class SurplusArguments {
+        @ParameterizedTest
+        @CsvSource("1, 2")
+        void compare(int value, Calc calc) {
+            throw new AssertionError("an invalid argument set was invoked");
+        }
     }
 
     /** Rerunning an unsupported member alone (its UniqueId) shows it skipped again, without a nested run. */
@@ -132,7 +151,7 @@ class UnsupportedMemberTest {
 
         @ParameterizedTest
         @ValueSource(ints = 1)
-        void missingCount(int value, Calc calc) {
+        void misplaced(Calc calc, int value) {
             throw new AssertionError("an unsupported member was invoked");
         }
 

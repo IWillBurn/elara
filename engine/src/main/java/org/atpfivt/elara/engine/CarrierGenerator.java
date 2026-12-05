@@ -106,7 +106,7 @@ final class CarrierGenerator {
         Class<? extends ComparisonSource<?>> sourceType = Objects.requireNonNull(model.sourceType());
         ComparisonSource<?> source = ReflectionSupport.newInstance(sourceType);
         carrier = registerExtension(carrier, "$comparisonParameterResolver",
-            new VariantParameterResolver(model.implementations(), source));
+            new VariantParameterResolver<>(model.implementations(), source));
         carrier = registerExtension(carrier, "$comparisonSourceExtension", new ComparisonSourceLifecycle(source));
         // The nested classes need the carrier's type before we can add them to it.
         TypeDescription carrierType = carrier.toTypeDescription();

@@ -41,7 +41,6 @@ import static examples.CalcSource.CalcVariant.BUGGY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import examples.CalcSource.CalcVariant;
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.atpfivt.elara.api.Variant;
 import org.junit.jupiter.api.Test;
@@ -64,7 +63,6 @@ class VariantTest {
     }
 
     @ParameterizedTest(quoteTextArguments = false)
-    @ComparisonArguments(3)
     @CsvSource({ "2, 3, 6", "4, 5, 20" })
     void mul(int a, int b, int expected, CalcVariant variant, Calc calc) {
         if (variant == BUGGY && a == 4) {

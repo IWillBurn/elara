@@ -48,10 +48,25 @@ public interface ComparisonSource<V extends Enum<V> & Variant> extends Extension
     }
 
     /**
-     * Supplies the parameter resolvers for one test invocation. Elara also resolves the variant enum itself.
+     * Declares the parameter classes and how to obtain their values on every variant.
+     * Elara reads the bindings during discovery and again for the source instance that runs the tests.
+     * This method must be safe to call before any lifecycle callbacks. The resolver functions run on demand
+     * during test execution.
+     *
+     * @return the typed bindings, empty by default
+     */
+    default List<ParameterBinding<V, ?>> parameterBindings() {
+        return List.of();
+    }
+
+    /**
+     * Supplies additional Jupiter resolvers on demand for a test invocation of the given variant.
+     * Elara also resolves the variant enum itself.
      *
      * @param variant the variant of the test invocation
      * @return the resolvers of the implementation parameters of that variant
      */
-    List<ParameterResolver> parameterResolvers(V variant);
+    default List<ParameterResolver> parameterResolvers(V variant) {
+        return List.of();
+    }
 }

@@ -30,7 +30,8 @@ import org.apiguardian.api.API;
  * Runs every {@code @Test} and {@code @ParameterizedTest} method of the annotated class on each variant.
  * The {@linkplain #value() source} selects enum variants, supplies parameter resolvers, and may implement Jupiter
  * lifecycle callbacks. The current enum constant is also available as a test parameter. For parameterized methods,
- * {@link ComparisonArguments} identifies the parameters supplied by the argument set.
+ * Elara infers the argument-set prefix from typed {@linkplain ComparisonSource#parameterBindings() bindings}.
+ * Use {@link ComparisonArguments} to specify the prefix explicitly.
  * Each variant becomes a separate leaf under the method (or under the argument set).
  *
  * <p>Use this as a meta-annotation on a runtime-retained annotation to reuse a source across test classes.

@@ -49,7 +49,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -83,7 +82,6 @@ class LifecycleTest {
     }
 
     @ParameterizedTest(quoteTextArguments = false)
-    @ComparisonArguments(3)
     @CsvSource({ "2, 3, 6", "4, 5, 20" })
     void mul(int a, int b, int expected, Calc calc) {
         System.out.println("test         mul(" + a + ", " + b + ")");

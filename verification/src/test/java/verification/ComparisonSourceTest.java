@@ -21,11 +21,13 @@ import static org.junit.platform.engine.discovery.DiscoverySelectors.selectUniqu
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
 import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonContext;
 import org.atpfivt.elara.api.ComparisonSource;
 import org.atpfivt.elara.api.ComparisonTest;
+import org.atpfivt.elara.api.ParameterBinding;
 import org.atpfivt.elara.api.Variant;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -43,10 +45,10 @@ import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
 import org.junit.jupiter.api.extension.ExtensionContext.StoreScope;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
-import org.junit.jupiter.api.extension.support.TypeBasedParameterResolver;
 import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.platform.launcher.TestIdentifier;
 import org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder;
@@ -64,8 +66,8 @@ class ComparisonSourceTest {
         assertThat(Resource.OPENED).hasValue(0);
 
         Run full = Run.of(selectClass(Fixture.class));
-        assertSuccessful(full, 12);
-        assertThat(Source.ARGUMENTS).hasValue(12);
+        assertSuccessful(full, 20);
+        assertThat(Source.ARGUMENTS).hasValue(20);
         assertThat(Source.ENDPOINT_CLAIMS).hasValue(12);
         assertThat(Resource.OPENED).hasValue(2);
         assertThat(Resource.CLOSED).hasValue(2);
@@ -73,12 +75,12 @@ class ComparisonSourceTest {
         assertThat(Source.AFTER_ALL).hasValue(1);
         assertThat(Source.BEFORE_INVOCATION).hasValue(2);
         assertThat(Source.AFTER_INVOCATION).hasValue(2);
-        assertThat(Source.BEFORE_EACH).hasValue(12);
-        assertThat(Source.AFTER_EACH).hasValue(12);
+        assertThat(Source.BEFORE_EACH).hasValue(20);
+        assertThat(Source.AFTER_EACH).hasValue(20);
         assertThat(RunResource.CLOSED).hasValue(1);
 
         TestIdentifier selected = full.all().stream().filter(TestIdentifier::isTest)
-                .filter(id -> id.getDisplayName().equals("via proxy"))
+                .filter(id -> id.getDisplayName().equals("via proxy") && full.path(id).contains(" > parameterized("))
                 .findFirst().orElseThrow();
         Source.reset();
         Run single = Run.of(selectUniqueId(selected.getUniqueIdObject()));
@@ -135,10 +137,27 @@ class ComparisonSourceTest {
         }
 
         @ParameterizedTest
-        @ValueSource(ints = { 1, 2 })
+        @ValueSource(strings = { "first", "second" })
         @ComparisonArguments(1)
-        void parameterized(int number, Argument argument, Endpoint endpoint, Backend variant, TestInfo info) {
+        void parameterized(String input, Argument argument, Endpoint endpoint, String name, Backend variant,
+                TestInfo info) {
+            assertThat(input).isIn("first", "second");
+            assertThat(name).isEqualTo(variant.testName());
             plain(argument, endpoint, variant, info);
+            argument.resource().use(value);
+        }
+
+        static IntStream numbers() {
+            return IntStream.of(1, 2);
+        }
+
+        @ParameterizedTest
+        @MethodSource("numbers")
+        void inferred(int number, Argument argument, Argument same, String name, Backend variant, TestInfo info) {
+            assertThat(number).isBetween(1, 2);
+            assertThat(argument).isSameAs(same).isSameAs(constructed);
+            assertThat(argument.variant()).isSameAs(variant);
+            assertThat(name).isEqualTo(variant.testName()).isEqualTo(info.getDisplayName());
             argument.resource().use(value);
         }
     }
@@ -236,20 +255,27 @@ class ComparisonSourceTest {
         }
 
         @Override
+        public List<ParameterBinding<Backend, ?>> parameterBindings() {
+            return List.of(
+                ParameterBinding.of(Argument.class, this::argument),
+                ParameterBinding.of(String.class, (context, variant) -> variant.testName()));
+        }
+
+        @SuppressWarnings("resource") // Jupiter closes the resource with the class store.
+        private Argument argument(ExtensionContext context, Backend variant) {
+            assertThat(started).isTrue();
+            var classStore = ComparisonContext.classContext(context).getStore(NAMESPACE);
+            var resource = classStore.computeIfAbsent(Resource.class, key -> new Resource(), Resource.class);
+            return context.getStore(NAMESPACE).computeIfAbsent(Argument.class, key -> {
+                ARGUMENTS.incrementAndGet();
+                return new Argument(variant, resource);
+            }, Argument.class);
+        }
+
+        @Override
         public List<ParameterResolver> parameterResolvers(Backend variant) {
             assertThat(started).isTrue();
-            return List.of(new TypeBasedParameterResolver<Argument>() {
-                @Override
-                @SuppressWarnings("resource") // Jupiter closes the resource with the class store.
-                public Argument resolveParameter(ParameterContext parameter, ExtensionContext context) {
-                    var classStore = ComparisonContext.classContext(context).getStore(NAMESPACE);
-                    var resource = classStore.computeIfAbsent(Resource.class, key -> new Resource(), Resource.class);
-                    return context.getStore(NAMESPACE).computeIfAbsent(Argument.class, key -> {
-                        ARGUMENTS.incrementAndGet();
-                        return new Argument(variant, resource);
-                    }, Argument.class);
-                }
-            }, new ParameterResolver() {
+            return List.of(new ParameterResolver() {
                 @Override
                 public boolean supportsParameter(ParameterContext parameter, ExtensionContext context) {
                     if (parameter.getParameter().getType() != Endpoint.class) {

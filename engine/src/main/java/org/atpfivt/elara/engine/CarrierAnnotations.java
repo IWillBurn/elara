@@ -58,6 +58,7 @@ import org.junit.jupiter.api.condition.DisabledIf;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.Extensions;
+import org.junit.jupiter.params.ArgumentCountValidationMode;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ArgumentsSource;
@@ -311,12 +312,17 @@ final class CarrierAnnotations {
 
     /** {@code @ParameterizedTest(...)} → {@code @ParameterizedClass(...)}: the attributes both declare are copied. */
     private static AnnotationDescription parameterizedClass(Method method) {
-        AnnotationDescription test = AnnotationDescription.ForLoadedAnnotation
-                .of(AnnotationSupport.findAnnotation(method, ParameterizedTest.class).orElseThrow());
+        var test = AnnotationSupport.findAnnotation(method, ParameterizedTest.class).orElseThrow();
+        var description = AnnotationDescription.ForLoadedAnnotation.of(test);
+        boolean validateInferredCount = test.argumentCountValidation() == ArgumentCountValidationMode.DEFAULT
+                && !AnnotationSupport.isAnnotated(method, ComparisonArguments.class);
         Builder builder = annotation(ParameterizedClass.class);
-        for (MethodDescription.InDefinedShape attribute : test.getAnnotationType().getDeclaredMethods()) {
-            if (PARAMETERIZED_CLASS_ATTRIBUTES.contains(attribute.getName())) {
-                builder = builder.define(attribute.getName(), test.getValue(attribute));
+        for (MethodDescription.InDefinedShape attribute : description.getAnnotationType().getDeclaredMethods()) {
+            String name = attribute.getName();
+            if (validateInferredCount && "argumentCountValidation".equals(name)) {
+                builder = builder.define(name, ArgumentCountValidationMode.STRICT);
+            } else if (PARAMETERIZED_CLASS_ATTRIBUTES.contains(name)) {
+                builder = builder.define(name, description.getValue(attribute));
             }
         }
         return builder.build();

@@ -25,7 +25,11 @@ import java.lang.annotation.Target;
 
 import org.apiguardian.api.API;
 
-/** Counts the leading parameters of a parameterized comparison test supplied by its argument set. */
+/**
+ * Specifies the leading parameters supplied by the argument set.
+ * Use it to override inference from {@linkplain ComparisonSource#parameterBindings() typed bindings}
+ * or to set the count for a source using only Jupiter parameter resolvers.
+ */
 @API(status = EXPERIMENTAL, since = "0.1")
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)

@@ -29,7 +29,7 @@ Elara runs on Java 17 or later with JUnit 6. Add it as a test dependency from [M
     <dependency>
         <groupId>org.atp-fivt</groupId>
         <artifactId>elara</artifactId>
-        <version>1.0.0</version>
+        <version>1.3.0</version>
         <scope>test</scope>
     </dependency>
 </dependencies>
@@ -42,7 +42,6 @@ The multiplication example runs two input rows against the `GOOD` and `BUGGY` va
 ```java
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.atpfivt.elara.api.ComparisonArguments;
 import org.atpfivt.elara.api.ComparisonTest;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -50,7 +49,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 @ComparisonTest(CalcSource.class)
 class MulTest {
     @ParameterizedTest(quoteTextArguments = false)
-    @ComparisonArguments(3)
     @CsvSource({ "2, 3, 6", "4, 5, 20" })
     void mul(int a, int b, int expected, Calc calc) {
         assertEquals(expected, calc.mul(a, b));
@@ -58,7 +56,7 @@ class MulTest {
 }
 ```
 
-Each input row has a separate result for each implementation. The example deliberately fails on the second row for `Buggy`.
+`CalcSource` declares a binding for `Calc`, so Elara infers that the first three parameters come from the argument set. Each input row has a separate result for each implementation. The example deliberately fails on the second row for `Buggy`.
 
 ```text
 mul(int, int, int, Calc)
